@@ -23,6 +23,7 @@
 #include <sweet/Memory/parmemcpy.hpp>
 #include <sweet/Parallelization/openmp_helper.hpp>
 #include <sweet/Error/Fatal.hpp>
+#include <shtns_cuda.h>
 
 
 
@@ -306,7 +307,7 @@ DataSpectral DataSpectral::spectral_returnWithDifferentModes(
 }
 
 
-
+//Burası da olur
 /*
  * Setup spectral sphere2D data based on data in physical space
  */
@@ -323,8 +324,25 @@ void DataSpectral::loadSphere2DDataGrid(
 	spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
 }
 
+//Yeni ekledik
+void DataSpecatral::loadSphere2DDataGrid(
+	const Sphere2D::DataGrid &i_sphere2DDataGrid,
+	bool use_gpu
+){
+	if(!use_gpu){
+		loadSphere2DDataGrid(i_sphere2DDataGrid);
+		return;
+	}
+
+	
+	Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
+	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data,sphere2DDataConfig->lmax);
 
 
+}
+
+
+//Buraya bak buraya eklenir conversion var 
 /*
  * Return the data converted to physical space
  */
@@ -341,7 +359,7 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 	return retval;
 }
 
-
+//Burası da olur
 /*
  * Return the data converted to physical space
  *
