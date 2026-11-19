@@ -358,6 +358,21 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 
 	return retval;
 }
+//GPU destekli yapıcaz bunu da 
+Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(boolean use_gpu)	const
+{
+	if(!use_gpu) return getSphere2DDataGrid();
+	/**
+	 * Warning: This is an in-situ operation.
+	 * Therefore, the data in the source array will be destroyed.
+	 */
+	Sphere2D::DataSpectral tmp(*this);
+	Sphere2D::DataGrid retval(sphere2DDataConfig);
+	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data,sphere2DDataConfig->lmax);
+
+	return retval;
+}  
+
 
 //Burası da olur
 /*
