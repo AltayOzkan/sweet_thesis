@@ -151,11 +151,17 @@ public:
 			const Sphere2D::DataGrid &i_sphere2DDataGrid
 	);
 
+	void loadSphere2DDataGrid(
+			const Sphere2D::DataGrid &i_sphere2DDataGrid,
+			bool i_use_gpu
+	);
+
 	/*!
 	 * Return the data converted to physical space
 	 */
 public:
 	Sphere2D::DataGrid getSphere2DDataGrid()	const;
+	Sphere2D::DataGrid getSphere2DDataGrid(bool i_use_gpu)	const;
 
 	/*!
 	 * Return the data converted to physical space
@@ -164,10 +170,12 @@ public:
 	 */
 public:
 	Sphere2D::DataGrid toGrid()	const;
+	Sphere2D::DataGrid toGrid(bool i_use_gpu)	const;
 
 
 public:
 	Sphere2DComplex::DataGrid getSphere2DDataGridComplex()	const;
+	Sphere2DComplex::DataGrid getSphere2DDataGridComplex(bool i_use_gpu)	const;
 
 
 public:
@@ -328,6 +336,7 @@ public:
 	 */
 public:
 	const Sphere2D::DataSpectral& spectral_truncate()	const;
+	const Sphere2D::DataSpectral& spectral_truncate(bool i_use_gpu)	const;
 
 public:
 	void spectral_update_lambda(

@@ -324,21 +324,18 @@ void DataSpectral::loadSphere2DDataGrid(
 	spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
 }
 
-//Yeni ekledik
-void DataSpecatral::loadSphere2DDataGrid(
+void DataSpectral::loadSphere2DDataGrid(
 	const Sphere2D::DataGrid &i_sphere2DDataGrid,
-	bool use_gpu
+	bool i_use_gpu
 ){
-	if(!use_gpu){
+	if(!i_use_gpu){
 		loadSphere2DDataGrid(i_sphere2DDataGrid);
 		return;
 	}
 
 	
 	Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
-	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data,sphere2DDataConfig->lmax);
-
-
+	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data, sphere2DDataConfig->spectral_modes_n_max);
 }
 
 
@@ -359,16 +356,16 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 	return retval;
 }
 //GPU destekli yapıcaz bunu da 
-Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(boolean use_gpu)	const
+Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 {
-	if(!use_gpu) return getSphere2DDataGrid();
+	if(!i_use_gpu) return getSphere2DDataGrid();
 	/**
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
 	 */
 	Sphere2D::DataSpectral tmp(*this);
 	Sphere2D::DataGrid retval(sphere2DDataConfig);
-	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data,sphere2DDataConfig->lmax);
+	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return retval;
 }  
@@ -394,9 +391,9 @@ Sphere2D::DataGrid DataSpectral::toGrid()	const
 	return retval;
 }
 
-Sphere2D::DataGrid DataSpectral::toGrid(bool use_gpu)	const
+Sphere2D::DataGrid DataSpectral::toGrid(bool i_use_gpu)	const
 {
-	if(!use_gpu) return toGrid();
+	if(!i_use_gpu) return toGrid();
 	/**
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
@@ -404,7 +401,7 @@ Sphere2D::DataGrid DataSpectral::toGrid(bool use_gpu)	const
 	Sphere2D::DataSpectral tmp(*this);
 	Sphere2D::DataGrid retval(sphere2DDataConfig);
 
-	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data,sphere2DDataConfig->lmax);
+	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return retval;
 }
@@ -421,6 +418,26 @@ Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex()	const
 	Sphere2D::DataSpectral tmp_spectral(*this);
 	Sphere2D::DataGrid tmp_physical(sphere2DDataConfig);
 	SH_to_spat(sphere2DDataConfig->shtns, tmp_spectral.spectral_space_data, tmp_physical.grid_space_data);
+
+	sweet::Memory::parmemcpy(out.grid_space_data, tmp_physical.grid_space_data, sizeof(double)*sphere2DDataConfig->grid_number_elements);
+
+	return out;
+}
+
+Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex(bool i_use_gpu)	const
+{
+	if (!i_use_gpu)
+		return getSphere2DDataGridComplex();
+
+	Sphere2DComplex::DataGrid out(sphere2DDataConfig);
+
+	/*
+	 * WARNING:
+	 * We have to use a temporary array here because of destructive SH transformations
+	 */
+	Sphere2D::DataSpectral tmp_spectral(*this);
+	Sphere2D::DataGrid tmp_physical(sphere2DDataConfig);
+	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp_spectral.spectral_space_data, tmp_physical.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	sweet::Memory::parmemcpy(out.grid_space_data, tmp_physical.grid_space_data, sizeof(double)*sphere2DDataConfig->grid_number_elements);
 
@@ -847,6 +864,19 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate()	const
 
 	SH_to_spat(sphere2DDataConfig->shtns, spectral_space_data, tmp.grid_space_data);
 	spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
+
+	return *this;
+}
+
+
+const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	const
+{
+	if (!i_use_gpu)
+		return spectral_truncate();
+
+	Sphere2D::DataGrid tmp(sphere2DDataConfig);
+	cu_SH_to_spat(sphere2DDataConfig->shtns, spectral_space_data, tmp.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
+	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return *this;
 }
