@@ -1,0 +1,28 @@
+#! /bin/bash
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+echo "Sending Docker build for branch '$BRANCH'..."
+
+curl		\
+	-X POST	\
+	--fail	\
+	--no-progress-meter	\
+	-F token=glptt-2eea8313f4c7eff703d701f86dd42cfed71a0ef1	\
+	-F ref=$BRANCH					\
+	https://gitlab.inria.fr/api/v4/projects/45891/trigger/pipeline	\
+	> /dev/null
+
+if [[ $? -eq 0 ]]; then
+	echo ""
+	echo ""
+	echo "CI pipeline triggered successfully"
+	echo ""
+	echo "Check out https://gitlab.inria.fr/sweet/sweet/-/pipelines"
+	echo ""
+else
+	echo ""
+	echo "ERROR"
+	echo "ERROR: Failed to trigger CI pipeline!"
+	echo "ERROR"
+fi
+

@@ -1,0 +1,10 @@
+#/bin/bash
+
+# create jobs
+./1_benchmark_create_job_scripts.py
+
+# run jobs
+./2_submit_jobs
+
+# plot solution
+./3_postprocessing_plot.py

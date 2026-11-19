@@ -1,0 +1,17 @@
+#!/bin/bash
+
+cd test1_unstablejet_timestepping
+./0_run_everything
+cd ../
+
+cd test2_unstablejet_variants_swe
+./0_run_everything
+cd ../
+
+cd test3_unstablejet_PinT
+./0_run_everything
+cd ../
+
+cd test4_polvani
+./0_run_everything
+cd ../

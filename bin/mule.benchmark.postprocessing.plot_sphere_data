@@ -1,0 +1,4 @@
+#! /bin/bash
+
+${MULE_ROOT}/python/mule/postprocessing/plot_Sphere2DDataSpectral.py $@
+

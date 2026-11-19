@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mule"
+version = "0.0.2"
+description = "Martin's Universal Local Environment (MULE)"
+dependencies = [
+    "scipy",
+    "numpy",
+    "matplotlib",
+    "qmat>=0.1.18",
+]
+requires-python = ">=3.6"
+maintainers = [
+    {name = "Martin Schreiber et al.", email = "schreiberx@gmail.com"}
+]
+readme = "README.md"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Topic :: Scientific/Engineering :: Mathematics"
+]

@@ -1,0 +1,16 @@
+#/bin/bash
+
+# create jobs
+./1_benchmark_create_job_scripts.py
+
+# run jobs
+./2_submit_jobs
+
+# compute errors
+mule.postprocessing.pickle.alljobs.sphere2d_data_norms_grid_space
+
+# plot errors
+./3_postprocessing_plot_errors.py
+
+# plot solution
+./4_postprocessing_plot_sphere_data.sh

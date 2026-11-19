@@ -1,0 +1,3476 @@
+
+include: 
+  - gitlab_ci/templates.yml
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TITLE =~ /^(\[Draft\]|\(Draft\)|Draft:)/
+      when: never
+    - when: always
+stages:
+  - stage-docker-build
+  - stage_tests_deb12-gcc12
+  - stage_tests_suse15.5-gcc12
+  - stage_tests_ubu24-gcc14
+  - stage_tests_ubu22-gcc12
+  - stage_tests_ubu20-gcc10
+  - stage_tests_ubu24-llvm19
+  - stage-doc-build
+
+setup-docker-images-deb12-gcc12:
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: deb12-gcc12
+  extends:
+    .docker-build
+setup-docker-images-suse15.5-gcc12:
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: suse15.5-gcc12
+  extends:
+    .docker-build
+setup-docker-images-ubu24-gcc14:
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: ubu24-gcc14
+  extends:
+    .docker-build
+setup-docker-images-ubu22-gcc12:
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: ubu22-gcc12
+  extends:
+    .docker-build
+setup-docker-images-ubu20-gcc10:
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: ubu20-gcc10
+  extends:
+    .docker-build
+setup-docker-images-ubu24-llvm19:
+  tags:
+    - ci.inria.fr
+    - linux
+    - very-large
+  stage: stage-docker-build
+  variables:
+    IMAGE_NAME: ubu24-llvm19
+  extends:
+    .docker-build
+.prerun_deb12-gcc12:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_gcc_12
+    - cd repos_src
+    - source ./activate.sh default_gcc_12
+
+.deb12-gcc12-tests_05_basics_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+deb12-gcc12-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_05_basics_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_05_basics_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_09_tutorials:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+deb12-gcc12-tests_09_tutorials:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_09_tutorials
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_09_tutorials
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_10_compile_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+deb12-gcc12-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_10_compile_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_10_compile_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_30_core:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+deb12-gcc12-tests_30_core:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_30_core
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_30_core_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_30_core
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_30_exp_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+deb12-gcc12-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_30_exp_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_30_exp_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+deb12-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+deb12-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+deb12-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+deb12-gcc12-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+deb12-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+deb12-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+deb12-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+deb12-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.deb12-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_deb12-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/deb12-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+deb12-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-deb12-gcc12"]
+  extends:
+    - .deb12-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+deb12-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .deb12-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_deb12-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.prerun_suse15.5-gcc12:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_gcc_12
+    - cd repos_src
+    - source ./activate.sh default_gcc_12
+
+.suse15.5-gcc12-tests_05_basics_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+suse15.5-gcc12-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_05_basics_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_05_basics_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_09_tutorials:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+suse15.5-gcc12-tests_09_tutorials:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_09_tutorials
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_09_tutorials
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_10_compile_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+suse15.5-gcc12-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_10_compile_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_10_compile_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_30_core:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+suse15.5-gcc12-tests_30_core:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_30_core
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_30_core_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_30_core
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_30_exp_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+suse15.5-gcc12-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_30_exp_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_30_exp_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+suse15.5-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+suse15.5-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+suse15.5-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+suse15.5-gcc12-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+suse15.5-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+suse15.5-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+suse15.5-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+suse15.5-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.suse15.5-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_suse15.5-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/suse15.5-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+suse15.5-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-suse15.5-gcc12"]
+  extends:
+    - .suse15.5-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+suse15.5-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .suse15.5-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_suse15.5-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.prerun_ubu24-gcc14:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_gcc_14
+    - cd repos_src
+    - source ./activate.sh default_gcc_14
+
+.ubu24-gcc14-tests_05_basics_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+ubu24-gcc14-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_05_basics_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_05_basics_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_09_tutorials:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+ubu24-gcc14-tests_09_tutorials:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_09_tutorials
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_09_tutorials
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_10_compile_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+ubu24-gcc14-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_10_compile_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_10_compile_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_30_core:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+ubu24-gcc14-tests_30_core:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_30_core
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_30_core_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_30_core
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_30_exp_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+ubu24-gcc14-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_30_exp_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_30_exp_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+ubu24-gcc14-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+ubu24-gcc14-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+ubu24-gcc14-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+ubu24-gcc14-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+ubu24-gcc14-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+ubu24-gcc14-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+ubu24-gcc14-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+ubu24-gcc14-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-gcc14-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_ubu24-gcc14
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-gcc14
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+ubu24-gcc14-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-ubu24-gcc14"]
+  extends:
+    - .ubu24-gcc14-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-gcc14-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-gcc14-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu24-gcc14
+    - .rules-tests-norun-and-docker-rules-inv
+.prerun_ubu22-gcc12:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_gcc_12
+    - cd repos_src
+    - source ./activate.sh default_gcc_12
+
+.ubu22-gcc12-tests_05_basics_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+ubu22-gcc12-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_05_basics_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_05_basics_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_09_tutorials:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+ubu22-gcc12-tests_09_tutorials:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_09_tutorials
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_09_tutorials
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_10_compile_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+ubu22-gcc12-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_10_compile_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_10_compile_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_30_core:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+ubu22-gcc12-tests_30_core:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_30_core
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_30_core_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_30_core
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_30_exp_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+ubu22-gcc12-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_30_exp_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_30_exp_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+ubu22-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+ubu22-gcc12-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+ubu22-gcc12-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+ubu22-gcc12-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+ubu22-gcc12-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+ubu22-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+ubu22-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+ubu22-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu22-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_ubu22-gcc12
+  image: $CI_REGISTRY_IMAGE/sources/ubu22-gcc12
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+ubu22-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-ubu22-gcc12"]
+  extends:
+    - .ubu22-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules
+
+ubu22-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .ubu22-gcc12-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu22-gcc12
+    - .rules-tests-norun-and-docker-rules-inv
+.prerun_ubu20-gcc10:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_gcc_10
+    - cd repos_src
+    - source ./activate.sh default_gcc_10
+
+.ubu20-gcc10-tests_05_basics_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+ubu20-gcc10-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_05_basics_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_05_basics_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_09_tutorials:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+ubu20-gcc10-tests_09_tutorials:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_09_tutorials
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_09_tutorials
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_10_compile_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+ubu20-gcc10-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_10_compile_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_10_compile_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_30_core:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+ubu20-gcc10-tests_30_core:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_30_core
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_30_core_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_30_core
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_30_exp_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+ubu20-gcc10-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_30_exp_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_30_exp_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+ubu20-gcc10-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+ubu20-gcc10-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+ubu20-gcc10-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+ubu20-gcc10-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+ubu20-gcc10-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+ubu20-gcc10-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+ubu20-gcc10-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+ubu20-gcc10-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu20-gcc10-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_ubu20-gcc10
+  image: $CI_REGISTRY_IMAGE/sources/ubu20-gcc10
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+ubu20-gcc10-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-ubu20-gcc10"]
+  extends:
+    - .ubu20-gcc10-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules
+
+ubu20-gcc10-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .ubu20-gcc10-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu20-gcc10
+    - .rules-tests-norun-and-docker-rules-inv
+.prerun_ubu24-llvm19:
+  before_script:
+    - export GIT_CLONE_DIR="$(pwd)"
+    - export
+    - pwd
+    - ls -lh
+    - cd "/docker_common_dir"
+    - ln -s "$GIT_CLONE_DIR" repos_src
+    - mv ./local_software_env_backup ./repos_src/local_software/env_default_llvm_19
+    - cd repos_src
+    - source ./activate.sh default_llvm_19
+
+.ubu24-llvm19-tests_05_basics_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/05_basics_GATHERED/test.sh
+
+ubu24-llvm19-tests_05_basics_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_05_basics_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_05_basics_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_05_basics_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_09_tutorials:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/09_tutorials/test.sh
+
+ubu24-llvm19-tests_09_tutorials:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_09_tutorials
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_09_tutorials_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_09_tutorials
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_10_compile_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/10_compile_GATHERED/test.sh
+
+ubu24-llvm19-tests_10_compile_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_10_compile_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_10_compile_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_10_compile_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_30_core:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_core/test.sh
+
+ubu24-llvm19-tests_30_core:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_30_core
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_30_core_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_30_core
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_30_exp_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/30_exp_GATHERED/test.sh
+
+ubu24-llvm19-tests_30_exp_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_30_exp_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_30_exp_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_30_exp_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_core_Cart2D_GATHERED_1:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_1/test.sh
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_1
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_core_Cart2D_GATHERED_2:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_2/test.sh
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_2
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_core_Cart2D_GATHERED_3:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_Cart2D_GATHERED_3/test.sh
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_3:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_core_Cart2D_GATHERED_3_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_core_Cart2D_GATHERED_3
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_core_sphereData_SPHSolverRealAndComplex/test.py
+
+ubu24-llvm19-tests_50_core_sphereData_SPHSolverRealAndComplex:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_core_sphereData_SPHSolverRealAndComplex_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_core_sphereData_SPHSolverRealAndComplex
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_programs_PDE_AdvectionSphere2D:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_programs_PDE_AdvectionSphere2D/test.py
+
+ubu24-llvm19-tests_50_programs_PDE_AdvectionSphere2D:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_programs_PDE_AdvectionSphere2D_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_programs_PDE_AdvectionSphere2D
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_test_PDE_AdvectionCart2D:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_PDE_AdvectionCart2D/test.py
+
+ubu24-llvm19-tests_50_test_PDE_AdvectionCart2D:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_test_PDE_AdvectionCart2D_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_test_PDE_AdvectionCart2D
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_50_test_sphere2d_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/50_test_sphere2d_GATHERED/test.sh
+
+ubu24-llvm19-tests_50_test_sphere2d_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_50_test_sphere2d_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_50_test_sphere2d_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_30_program_ODE_Generic_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_30_program_ODE_Generic_GATHERED/test.sh
+
+ubu24-llvm19-tests_70_30_program_ODE_Generic_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_30_program_ODE_Generic_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_30_program_ODE_Generic_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED/test.sh
+
+ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_40_program_SWECart2D_GATHERED_timetree/test.sh
+
+ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_timetree:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_timetree_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_40_program_SWECart2D_GATHERED_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1/test.sh
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_1_timetree/test.sh
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_timetree:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_timetree_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_1_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2/test.sh
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_2_timetree/test.sh
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_timetree:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_timetree_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_2_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/70_60_program_SWESphere2D_GATHERED_3_timetree/test.sh
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_3_timetree:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_3_timetree_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_70_60_program_SWESphere2D_GATHERED_3_timetree
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/82_10_program_ODE_Generic_pint_GATHERED/test.sh
+
+ubu24-llvm19-tests_82_10_program_ODE_Generic_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_82_10_program_ODE_Generic_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_82_10_program_ODE_Generic_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_85_10_program_SWECart2D_pint_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/85_10_program_SWECart2D_pint_GATHERED/test.sh
+
+ubu24-llvm19-tests_85_10_program_SWECart2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_85_10_program_SWECart2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_85_10_program_SWECart2D_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_10_program_SWESphere2D_pint_GATHERED/test.sh
+
+ubu24-llvm19-tests_87_10_program_SWESphere2D_pint_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_87_10_program_SWESphere2D_pint_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_87_10_program_SWESphere2D_pint_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+.ubu24-llvm19-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  stage: stage_tests_ubu24-llvm19
+  image: $CI_REGISTRY_IMAGE/sources/ubu24-llvm19
+  tags:
+    - ci.inria.fr
+    - linux
+    - large
+  script:
+    - ./tests/87_20_program_libpfasst_pdeSWESphere_GATHERED/test.sh
+
+ubu24-llvm19-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED:
+  needs: ["setup-docker-images-ubu24-llvm19"]
+  extends:
+    - .ubu24-llvm19-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules
+
+ubu24-llvm19-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED_:
+  needs: []
+  extends:
+    - .ubu24-llvm19-tests_87_20_program_libpfasst_pdeSWESphere_GATHERED
+    - .prerun_ubu24-llvm19
+    - .rules-tests-norun-and-docker-rules-inv
+
+trigger-doc:
+  image: registry.gitlab.inria.fr/inria-ci/docker/ubuntu:22.04
+  stage: stage-doc-build
+  when: on_success
+  tags:
+    - ci.inria.fr
+    - small
+  script:
+    - apt-get update && apt-get install -y curl git jq 
+    - curl -X POST --fail -F token=glptt-6cb9be3b06c9cc6151a73ab32edc37df8eb845b4 -F ref=main https://gitlab.inria.fr/api/v4/projects/46061/trigger/pipeline      
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_REF_NAME == "main" 
+    

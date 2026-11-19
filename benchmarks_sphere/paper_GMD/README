@@ -1,0 +1,35 @@
+-->Numerical simulations of the paper
+	"SWEET - Shallow Water Equation Environment for Tests"
+	by
+		K. Gaddameedi,
+		F. Hamon,
+		D. Huber,
+		T. Lunet,
+		P. Peixoto,
+		J. G. Caldas Steinstraesser (joao.steinstraesser@usp.br),
+		M. Schreiber, and
+		V. Schüller
+	submitted to GMD - Geoscientific Model Development
+
+--> Test cases:
+	:: 1. Unstable jet (Galewsky, 2004), with different time stepping schemes
+	:: 2. Unstable jet (Galewsky, 2004), with variants of the SWE
+	:: 3. Unstable jet (Galewsky, 2004), using parallel-in-time methods
+	:: 4. Polvani test case
+
+--> Directories:
+	:: common_plot_setup: configurations for postprocessing plots
+	:: dummy_create_plan: create FFTW plan to be reused in all simulations
+	:: fftw_shtns_plan: store plan
+	:: geostrophic_balance: test case 1
+	:: geostrophic_balance_topography_100m: test case 2
+	:: geostrophic_balance_topography_1m: test case 3
+	:: parallelization_setup: temporal and spatial parallelization parameters
+	:: unstable jet: test case 4
+
+--> Run (create jobs + execute + postprocess):
+	./1_run_everything
+
+	:: Test cases can be executed individually in each directory
+	:: Parallelization parameters may be modified depending on the environment configuration. Please modify them in parallelization_setup/parallelization_setup.py
+

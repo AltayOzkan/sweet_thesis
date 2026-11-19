@@ -1,0 +1,106 @@
+# See https://github.com/siconos/siconos/blob/master/gitlab_ci/gitlab-ci-siconos-templates.yml
+
+
+#
+# Disable push-based builds: ( $CI_PIPELINE_SOURCE != "pushes" )
+#
+#workflow:
+#  name: 'Pipeline for branch: $CI_COMMIT_BRANCH'
+#  rules:
+#    - if: $CI_PIPELINE_SOURCE == "push"
+#      when: never
+#    - when: always
+
+
+.artifact-rules:
+  artifacts:
+    when: always
+    paths:
+      - "$CI_PROJECT_DIR/report_pytest.html"
+      - "$CI_PROJECT_DIR/report_pytest.xml"
+    reports:
+      junit: "$CI_PROJECT_DIR/report_pytest.xml"
+
+
+#
+# Only use this target if there's
+# * A commit message with '[docker-build]'
+# * A tag created for this commit
+#
+# This can be overwritten by
+# DOCKER_BUILD=(true|false)
+.docker-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "docker-build"'
+      when: on_success
+    - when: never
+
+
+#
+# This is the inverse of the previous one to avoid dependencies
+#
+.docker-rules-inv:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "docker-build"'
+      when: never
+    - when: on_success
+
+
+#
+# Job will be executed
+#   * if docker-rules apply
+#   * never if FORCE_NO_TESTS == true
+#
+.rules-tests-norun-and-docker-rules:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: ( $RUN_TESTS == "false" ) || ( $CI_COMMIT_MESSAGE =~ /\[no-tests\]/ )
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "docker-build"'
+      when: on_success
+    - when: never
+
+.rules-tests-norun-and-docker-rules-inv:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
+      when: never
+    - if: ( $RUN_TESTS == "false" ) || ( $CI_COMMIT_MESSAGE =~ /\[no-tests\]/ )
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "docker-build"'
+      when: never
+    - when: on_success
+
+
+.docker-create-image:
+  # Created if the commit message starts with [docker-build] or
+  # when the master branch is updated.
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  variables:
+    GIT_STRATEGY: clone
+    GIT_DEPTH: 1
+  script:
+    - echo "pwd"
+    - pwd
+    - echo "ls"
+    - ls
+    - echo "Starting to build Docker image"
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - sed -i "s|REGISTRY_PATH|$CI_PROJECT_PATH|g" $CI_PROJECT_DIR/gitlab_ci/dockerfiles/$IMAGE_NAME/Dockerfile
+    - /kaniko/executor
+      --build-arg CI_JOB_TOKEN=$CI_JOB_TOKEN
+      --single-snapshot
+      --context $CI_PROJECT_DIR
+      --dockerfile gitlab_ci/dockerfiles/$IMAGE_NAME/Dockerfile
+      --destination $CI_REGISTRY_IMAGE/sources/$IMAGE_NAME:latest
+
+.docker-build:
+  extends:
+    - .docker-rules
+    - .docker-create-image

@@ -1,0 +1,2 @@
+include: 
+  - gitlab_ci/gitlab_ci.yml
