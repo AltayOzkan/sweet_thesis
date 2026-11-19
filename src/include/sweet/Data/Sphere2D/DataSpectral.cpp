@@ -394,6 +394,21 @@ Sphere2D::DataGrid DataSpectral::toGrid()	const
 	return retval;
 }
 
+Sphere2D::DataGrid DataSpectral::toGrid(bool use_gpu)	const
+{
+	if(!use_gpu) return toGrid();
+	/**
+	 * Warning: This is an in-situ operation.
+	 * Therefore, the data in the source array will be destroyed.
+	 */
+	Sphere2D::DataSpectral tmp(*this);
+	Sphere2D::DataGrid retval(sphere2DDataConfig);
+
+	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data,sphere2DDataConfig->lmax);
+
+	return retval;
+}
+
 
 Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex()	const
 {
