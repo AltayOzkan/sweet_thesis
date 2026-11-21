@@ -1,7 +1,7 @@
 #include <sweet/Data/Sphere2D/Operators.hpp>
 
 #ifndef SWEET_USE_SPHERE2D_GPU
-#define SWEET_USE_SPHERE2D_GPU
+#define SWEET_USE_SPHERE2D_GPU 0
 #endif 
 
 #if SWEET_USE_SPHERE2D_GPU
@@ -178,6 +178,20 @@ void Operators::grad_2_vec(
 
 	o_u.setup_if_required(i_phi.sphere2DDataConfig);
 	o_v.setup_if_required(i_phi.sphere2DDataConfig);
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_SHsphtor_to_spat(
+					sphere2DDataConfig->shtns,
+					psi.spectral_space_data,
+					i_phi.spectral_space_data,
+					o_u.grid_space_data,
+					o_v.grid_space_data,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+		o_u *= ir;
+		o_v *= ir;
+		return;
+	#endif
+	
 	SHsphtor_to_spat(
 					sphere2DDataConfig->shtns,
 					psi.spectral_space_data,
@@ -214,7 +228,18 @@ void Operators::vrtdiv_2_uv(
 
 	o_u.setup_if_required(i_vrt.sphere2DDataConfig);
 	o_v.setup_if_required(i_vrt.sphere2DDataConfig);
-
+		#if SWEET_USE_SPHERE2D_GPU
+		cu_SHsphtor_to_spat(
+					sphere2DDataConfig->shtns,
+					psi.spectral_space_data,
+					chi.spectral_space_data,
+					o_u.grid_space_data,
+					o_v.grid_space_data,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+		
+		return;
+	#endif
 	SHsphtor_to_spat(
 			sphere2DDataConfig->shtns,
 			psi.spectral_space_data,
@@ -232,7 +257,16 @@ void Operators::scalar_spectral_2_physical(
 )	const
 {
 	o_physical.setup_if_required(i_spectral.sphere2DDataConfig);
-
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_SH_to_spat(
+					sphere2DDataConfig->shtns,
+					i_spectral.spectral_space_data,
+					o_physical.grid_space_data,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+		
+		return;
+	#endif
 	SH_to_spat(
 			sphere2DDataConfig->shtns,
 			i_spectral.spectral_space_data,
@@ -247,7 +281,16 @@ Sphere2D::DataGrid Operators::scalar_spectral_2_physical(
 )	const
 {
 	Sphere2D::DataGrid retdata(i_spectral.sphere2DDataConfig);
-
+#if SWEET_USE_SPHERE2D_GPU
+		cu_SH_to_spat(
+					sphere2DDataConfig->shtns,
+					i_spectral.spectral_space_data,
+					retdata.grid_space_data,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+		
+		return retdata;
+	#endif
 	SH_to_spat(
 			sphere2DDataConfig->shtns,
 			i_spectral.spectral_space_data,
@@ -270,13 +313,7 @@ void Operators::scalar_grid_2_spectral(
 			sphere2DDataConfig->shtns,
 			i_physical.grid_space_data,
 			o_spectral.spectral_space_data,
-			sphere2DDataConfig->			(n,m) çiftleri:
-			(0,0)
-			
-			(1,0) (1,1)
-			
-			(2,0) (2,1) (2,2)
-			...
+			sphere2DDataConfig->spectral_modes_n_max
 		);
 
 		return;
@@ -294,6 +331,16 @@ DataSpectral Operators::scalar_grid_2_spectral(
 )	const
 {
 	Sphere2D::DataSpectral retdata(i_physical.sphere2DDataConfig);
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_spat_to_SH(
+			sphere2DDataConfig->shtns,
+			i_physical.grid_space_data,
+				retdata.spectral_space_data,
+			sphere2DDataConfig->spectral_modes_n_max
+		);
+
+		return retdata; 
+	#endif
 
 	spat_to_SH(
 			sphere2DDataConfig->shtns,
@@ -320,7 +367,18 @@ DataSpectral Operators::uv_2_vort(
 				SWEETErrorFatal("IN PARALLEL REGION!!!");
 		#endif
 	#endif
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_spat_to_SHsphtor(
+			sphere2DDataConfig->shtns,
+			i_u.grid_space_data,
+			i_v.grid_space_data,
+			vort.spectral_space_data,
+			tmp.spectral_space_data,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
 
+		return laplace(vort)*r;
+	#endif
 	spat_to_SHsphtor(
 			sphere2DDataConfig->shtns,
 			i_u.grid_space_data,
@@ -363,7 +421,18 @@ DataSpectral Operators::uv_2_div(
 				SWEETErrorFatal("IN PARALLEL REGION!!!");
 		#endif
 	#endif
+		#if SWEET_USE_SPHERE2D_GPU
+		cu_spat_to_SHsphtor(
+			sphere2DDataConfig->shtns,
+			i_u.grid_space_data,
+			i_v.grid_space_data,
+			tmp.spectral_space_data,
+			div.spectral_space_data,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
 
+		return laplace(div)*r;
+	#endif
 	spat_to_SHsphtor(
 			sphere2DDataConfig->shtns,
 			i_u.grid_space_data,
@@ -393,6 +462,20 @@ void Operators::uv_2_vrtdiv(
 			if (omp_in_parallel())
 				SWEETErrorFatal("IN PARALLEL REGION!!!");
 		#endif
+	#endif
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_spat_to_SHsphtor(
+			sphere2DDataConfig->shtns,
+			i_u.grid_space_data,
+			i_v.grid_space_data,
+			o_vrt.spectral_space_data,
+			o_div.spectral_space_data,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
+
+		o_vrt = laplace(o_vrt)*r;
+		o_div = laplace(o_div)*r;
+		return;
 	#endif
 
 	spat_to_SHsphtor(
