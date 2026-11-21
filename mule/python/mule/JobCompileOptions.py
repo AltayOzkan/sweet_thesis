@@ -97,6 +97,7 @@ class JobCompileOptions(InfoError):
         self.cart2d_spectral_dealiasing = 'enable'
         self.sphere2d_spectral_space = 'disable'
         self.sphere2d_spectral_dealiasing = 'enable'
+        self.sphere2d_gpu = 'disable'
         self.libxml = 'disable'
 
         # GUI
@@ -168,6 +169,7 @@ class JobCompileOptions(InfoError):
         retval += ' --cart2d-spectral-dealiasing='+self.cart2d_spectral_dealiasing
         retval += ' --sphere2d-spectral-space='+self.sphere2d_spectral_space
         retval += ' --sphere2d-spectral-dealiasing='+self.sphere2d_spectral_dealiasing
+        retval += ' --sphere2d-gpu='+self.sphere2d_gpu
         retval += ' --libxml='+self.libxml
 
         # GUI
@@ -299,6 +301,15 @@ class JobCompileOptions(InfoError):
                 help="Activate spectral space for data on the sphere2d (Spherical Harmonics) [default: %default]"
         )
         self.sphere2d_spectral_space = scons.GetOption('sphere2d_spectral_space')
+
+        scons.AddOption('--sphere2d-gpu',
+                dest='sphere2d_gpu',
+                type='choice',
+                choices=['enable', 'disable'],
+                default='disable',
+                help='Use SHTNS CUDA transforms for Sphere2D [default: %default]'
+        )
+        self.sphere2d_gpu = scons.GetOption('sphere2d_gpu')
 
 
         scons.AddOption(    '--fortran-source',

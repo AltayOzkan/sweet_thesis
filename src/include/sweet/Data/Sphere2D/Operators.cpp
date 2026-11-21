@@ -1,5 +1,14 @@
 #include <sweet/Data/Sphere2D/Operators.hpp>
 
+#ifndef SWEET_USE_SPHERE2D_GPU
+#define SWEET_USE_SPHERE2D_GPU
+#endif 
+
+#if SWEET_USE_SPHERE2D_GPU
+#include <shtns_cuda.h>
+#endif
+
+
 
 namespace sweet {
 namespace Data {
@@ -256,6 +265,22 @@ void Operators::scalar_grid_2_spectral(
 {
 	o_spectral.setup_if_required(i_physical.sphere2DDataConfig);
 
+	#if SWEET_USE_SPHERE2D_GPU
+		cu_spat_to_SH(
+			sphere2DDataConfig->shtns,
+			i_physical.grid_space_data,
+			o_spectral.spectral_space_data,
+			sphere2DDataConfig->			(n,m) çiftleri:
+			(0,0)
+			
+			(1,0) (1,1)
+			
+			(2,0) (2,1) (2,2)
+			...
+		);
+
+		return;
+	#endif
 	spat_to_SH(
 			sphere2DDataConfig->shtns,
 			i_physical.grid_space_data,

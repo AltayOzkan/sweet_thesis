@@ -28,7 +28,11 @@ if [[ ! -z "$CC" ]]; then
 	fi
 fi
 
-CONFIGURE_EXTRA_FLAGS+=" --disable-cuda --disable-hip"
+if [[ "$MULE_CXX_COMPILER" = "nvidia" ]]; then
+	CONFIGURE_EXTRA_FLAGS+=" --enable-cuda --disable-hip"
+else
+	CONFIGURE_EXTRA_FLAGS+=" --disable-cuda --disable-hip"
+fi
 
 
 if [[ "$MULE_CXX_COMPILER" = "llvm" ]]; then
@@ -41,8 +45,10 @@ if [[ "$MULE_CXX_COMPILER" = "intel" ]]; then
 	export CFLAGS="$CFLAGS -fPIC"
 fi
 
-# Disable CUDA
-export CUDA_PATH=""
+if [[ "$MULE_CXX_COMPILER" != "nvidia" ]]; then
+	# Disable CUDA for non-NVIDIA builds.
+	export CUDA_PATH=""
+fi
 
 if [[ "$MULE_CXX_COMPILER" = "llvmDISABLED" ]]; then
 	export CFLAGS="$CFLAGS -O0"

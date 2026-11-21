@@ -150,6 +150,10 @@ if jg.sphere2d_spectral_space == "enable":
 else:
     env.Append(CXXFLAGS=["-DSWEET_USE_SPHERE2D_SPECTRAL_SPACE=0"])
 
+env.Append(CXXFLAGS=["-DSWEET_USE_SPHERE2D_GPU="+(
+    "1" if jg.sphere2d_gpu == "enable" else "0"
+)])
+
 
 if jg.sphere2d_spectral_dealiasing == "enable":
     env.Append(CXXFLAGS=["-DSWEET_USE_SPHERE2D_SPECTRAL_DEALIASING=1"])
@@ -333,6 +337,11 @@ elif compiler_type_cxx == "llvm":
 
     # speedup compilation - remove this when compiler slows down or segfaults by running out of memory
     env.Append(CXXFLAGS=["-pipe"])
+
+elif compiler_type_cxx == "nvidia":
+    # NVIDIA HPC SDK (nvc++) compiler. CUDA-specific libraries/options are
+    # supplied by the active NVIDIA environment and SHTNS installation.
+    env.Append(CXXFLAGS=["-std=c++11"])
 
 
 else:

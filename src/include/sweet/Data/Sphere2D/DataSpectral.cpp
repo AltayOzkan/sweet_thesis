@@ -23,7 +23,13 @@
 #include <sweet/Memory/parmemcpy.hpp>
 #include <sweet/Parallelization/openmp_helper.hpp>
 #include <sweet/Error/Fatal.hpp>
+#ifndef SWEET_USE_SPHERE2D_GPU
+#define SWEET_USE_SPHERE2D_GPU 0
+#endif
+
+#if SWEET_USE_SPHERE2D_GPU
 #include <shtns_cuda.h>
+#endif
 
 
 
@@ -315,6 +321,10 @@ void DataSpectral::loadSphere2DDataGrid(
 		const Sphere2D::DataGrid &i_sphere2DDataGrid
 )
 {
+#if SWEET_USE_SPHERE2D_GPU
+	loadSphere2DDataGrid(i_sphere2DDataGrid, true);
+	return;
+#endif
 	/**
 	 * Warning: The sphat_2_SH function is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
@@ -328,6 +338,11 @@ void DataSpectral::loadSphere2DDataGrid(
 	const Sphere2D::DataGrid &i_sphere2DDataGrid,
 	bool i_use_gpu
 ){
+#if !SWEET_USE_SPHERE2D_GPU
+	if (i_use_gpu)
+		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return;
+#else
 	if(!i_use_gpu){
 		loadSphere2DDataGrid(i_sphere2DDataGrid);
 		return;
@@ -335,7 +350,12 @@ void DataSpectral::loadSphere2DDataGrid(
 
 	
 	Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
-	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data, sphere2DDataConfig->spectral_modes_n_max);
+	cu_spat_to_SH
+	(sphere2DDataConfig->shtns, 
+		tmp.grid_space_data, 
+		spectral_space_data, 
+		sphere2DDataConfig->spectral_modes_n_max);
+#endif
 }
 
 
@@ -345,6 +365,9 @@ void DataSpectral::loadSphere2DDataGrid(
  */
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 {
+#if SWEET_USE_SPHERE2D_GPU
+	return getSphere2DDataGrid(true);
+#endif
 	/**
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
@@ -358,6 +381,11 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 //GPU destekli yapıcaz bunu da 
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 {
+#if !SWEET_USE_SPHERE2D_GPU
+	if (i_use_gpu)
+		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return getSphere2DDataGrid();
+#else
 	if(!i_use_gpu) return getSphere2DDataGrid();
 	/**
 	 * Warning: This is an in-situ operation.
@@ -368,6 +396,7 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return retval;
+#endif
 }  
 
 
@@ -379,6 +408,9 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
  */
 Sphere2D::DataGrid DataSpectral::toGrid()	const
 {
+#if SWEET_USE_SPHERE2D_GPU
+	return toGrid(true);
+#endif
 	/**
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
@@ -393,6 +425,11 @@ Sphere2D::DataGrid DataSpectral::toGrid()	const
 
 Sphere2D::DataGrid DataSpectral::toGrid(bool i_use_gpu)	const
 {
+#if !SWEET_USE_SPHERE2D_GPU
+	if (i_use_gpu)
+		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return toGrid();
+#else
 	if(!i_use_gpu) return toGrid();
 	/**
 	 * Warning: This is an in-situ operation.
@@ -404,11 +441,15 @@ Sphere2D::DataGrid DataSpectral::toGrid(bool i_use_gpu)	const
 	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return retval;
+#endif
 }
 
 
 Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex()	const
 {
+#if SWEET_USE_SPHERE2D_GPU
+	return getSphere2DDataGridComplex(true);
+#endif
 	Sphere2DComplex::DataGrid out(sphere2DDataConfig);
 
 	/*
@@ -426,6 +467,11 @@ Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex()	const
 
 Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex(bool i_use_gpu)	const
 {
+#if !SWEET_USE_SPHERE2D_GPU
+	if (i_use_gpu)
+		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return getSphere2DDataGridComplex();
+#else
 	if (!i_use_gpu)
 		return getSphere2DDataGridComplex();
 
@@ -442,6 +488,7 @@ Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex(bool i_use_gp
 	sweet::Memory::parmemcpy(out.grid_space_data, tmp_physical.grid_space_data, sizeof(double)*sphere2DDataConfig->grid_number_elements);
 
 	return out;
+#endif
 }
 
 
@@ -860,6 +907,9 @@ DataSpectral DataSpectral::spectral_solve_laplace(
 
 const Sphere2D::DataSpectral& DataSpectral::spectral_truncate()	const
 {
+#if SWEET_USE_SPHERE2D_GPU
+	return spectral_truncate(true);
+#endif
 	Sphere2D::DataGrid tmp(sphere2DDataConfig);
 
 	SH_to_spat(sphere2DDataConfig->shtns, spectral_space_data, tmp.grid_space_data);
@@ -871,6 +921,11 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate()	const
 
 const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	const
 {
+#if !SWEET_USE_SPHERE2D_GPU
+	if (i_use_gpu)
+		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return spectral_truncate();
+#else
 	if (!i_use_gpu)
 		return spectral_truncate();
 
@@ -879,6 +934,7 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	co
 	cu_spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data, sphere2DDataConfig->spectral_modes_n_max);
 
 	return *this;
+#endif
 }
 
 
