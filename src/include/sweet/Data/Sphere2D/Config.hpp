@@ -222,6 +222,13 @@ public:
 private:
 	bool setup_data()
 	{
+		
+		#if SWEET_USE_SPHERE2D_GPU
+    const int device = cushtns_init_gpu(shtns);
+
+    if (device < 0)
+        throw std::runtime_error("SHTns GPU hazırlığı başarısız");
+		#endif
 		if (verbosity > 0)
 			shtns_print_cfg(shtns);
 
