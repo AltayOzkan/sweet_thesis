@@ -1,5 +1,6 @@
 
 
+#include "DataGrid.hpp"
 #include <cmath>
 #include <complex>
 #include <functional>
@@ -9,6 +10,7 @@
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <string>
 #include <utility>
 #include <functional>
 
@@ -28,6 +30,7 @@
 #endif
 
 #if SWEET_USE_SPHERE2D_GPU
+#include <cuda_runtime.h>
 #include <shtns_cuda.h>
 #endif
 
@@ -348,13 +351,73 @@ void DataSpectral::loadSphere2DDataGrid(
 		return;
 	}
 
-	
+	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
+	{
+		if (i_error != cudaSuccess)
+		{
+			SWEETErrorFatal(
+				std::string(i_operation)+": "+cudaGetErrorString(i_error)
+			);
+		}
+	};
+
 	Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
-	cu_spat_to_SH
-	(sphere2DDataConfig->shtns, 
-		tmp.grid_space_data, 
-		spectral_space_data, 
-		sphere2DDataConfig->spectral_modes_n_max);
+
+	double *d_grid = nullptr;
+	cplx *d_spectral = nullptr;
+
+	const size_t grid_bytes =
+			sphere2DDataConfig->grid_number_elements
+			* sizeof(*tmp.grid_space_data);
+
+	const size_t spectral_bytes =
+			sphere2DDataConfig->spectral_array_data_number_of_elements
+			* sizeof(*spectral_space_data);
+
+	check_cuda(
+			cudaMalloc((void**)&d_grid, grid_bytes),
+			"cudaMalloc(d_grid)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_spectral, spectral_bytes),
+			"cudaMalloc(d_spectral)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				d_grid,
+				tmp.grid_space_data,
+				grid_bytes,
+				cudaMemcpyHostToDevice
+			),
+			"cudaMemcpy(grid: host-to-device)"
+		);
+
+	cu_spat_to_SH(
+			sphere2DDataConfig->shtns,
+			d_grid,
+			d_spectral,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
+
+	check_cuda(
+			cudaDeviceSynchronize(),
+			"cu_spat_to_SH"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				spectral_space_data,
+				d_spectral,
+				spectral_bytes,
+				cudaMemcpyDeviceToHost
+			),
+			"cudaMemcpy(spectral: device-to-host)"
+		);
+
+	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
+	check_cuda(cudaFree(d_grid), "cudaFree(d_grid)");
 #endif
 }
 
@@ -391,6 +454,7 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
 	 */
+	
 	Sphere2D::DataSpectral tmp(*this);
 	Sphere2D::DataGrid retval(sphere2DDataConfig);
 	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
@@ -435,8 +499,18 @@ Sphere2D::DataGrid DataSpectral::toGrid(bool i_use_gpu)	const
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
 	 */
+
 	Sphere2D::DataSpectral tmp(*this);
 	Sphere2D::DataGrid retval(sphere2DDataConfig);
+
+	double *d_spectral = nullptr;
+	cplx *d_grid = nullptr;
+
+	const size_t grid_bytes = 
+	sphere2DDataConfig->grid_number_elements
+	* sizeof(;
+
+	const size_t spectral_bytes = 
 
 	cu_SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data, sphere2DDataConfig->spectral_modes_n_max);
 

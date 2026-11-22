@@ -179,6 +179,7 @@ void Operators::grad_2_vec(
 	o_u.setup_if_required(i_phi.sphere2DDataConfig);
 	o_v.setup_if_required(i_phi.sphere2DDataConfig);
 	#if SWEET_USE_SPHERE2D_GPU
+	
 		cu_SHsphtor_to_spat(
 					sphere2DDataConfig->shtns,
 					psi.spectral_space_data,
