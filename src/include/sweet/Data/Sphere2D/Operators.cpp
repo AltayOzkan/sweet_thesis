@@ -1,4 +1,6 @@
 #include <sweet/Data/Sphere2D/Operators.hpp>
+#include <string>
+#include <string>
 
 #ifndef SWEET_USE_SPHERE2D_GPU
 #define SWEET_USE_SPHERE2D_GPU 0
@@ -285,7 +287,7 @@ void Operators::grad_2_vec(
 
 	o_u *= ir;
 	o_v *= ir;
-	return;
+		return;
 	#endif
 	
 	SHsphtor_to_spat(
@@ -325,14 +327,97 @@ void Operators::vrtdiv_2_uv(
 	o_u.setup_if_required(i_vrt.sphere2DDataConfig);
 	o_v.setup_if_required(i_vrt.sphere2DDataConfig);
 		#if SWEET_USE_SPHERE2D_GPU
-		cu_SHsphtor_to_spat(
-					sphere2DDataConfig->shtns,
-					psi.spectral_space_data,
-					chi.spectral_space_data,
-					o_u.grid_space_data,
-					o_v.grid_space_data,
-					sphere2DDataConfig->spectral_modes_n_max
-			);
+	cplx *d_psi = nullptr;
+	cplx *d_phi = nullptr;
+	double *d_u = nullptr;
+	double *d_v = nullptr;
+
+	const size_t spectral_bytes =
+			sphere2DDataConfig->spectral_array_data_number_of_elements
+			* sizeof(*psi.spectral_space_data);
+
+	const size_t grid_bytes =
+			sphere2DDataConfig->grid_number_elements
+			* sizeof(double);
+
+	check_cuda(
+			cudaMalloc((void**)&d_psi, spectral_bytes),
+			"cudaMalloc(d_psi)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_phi, spectral_bytes),
+			"cudaMalloc(d_phi)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_u, grid_bytes),
+			"cudaMalloc(d_u)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_v, grid_bytes),
+			"cudaMalloc(d_v)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				d_psi,
+				psi.spectral_space_data,
+				spectral_bytes,
+				cudaMemcpyHostToDevice
+			),
+			"cudaMemcpy(psi: host-to-device)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				d_phi,
+				chi.spectral_space_data,
+				spectral_bytes,
+				cudaMemcpyHostToDevice
+			),
+			"cudaMemcpy(phi: host-to-device)"
+		);
+
+	cu_SHsphtor_to_spat(
+			sphere2DDataConfig->shtns,
+			d_psi,
+			d_phi,
+			d_u,
+			d_v,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
+
+	check_cuda(
+			cudaDeviceSynchronize(),
+			"cu_SHsphtor_to_spat"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				o_u.grid_space_data,
+				d_u,
+				grid_bytes,
+				cudaMemcpyDeviceToHost
+			),
+			"cudaMemcpy(u: device-to-host)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				o_v.grid_space_data,
+				d_v,
+				grid_bytes,
+				cudaMemcpyDeviceToHost
+			),
+			"cudaMemcpy(v: device-to-host)"
+		);
+
+	check_cuda(cudaFree(d_v), "cudaFree(d_v)");
+	check_cuda(cudaFree(d_u), "cudaFree(d_u)");
+	check_cuda(cudaFree(d_phi), "cudaFree(d_phi)");
+	check_cuda(cudaFree(d_psi), "cudaFree(d_psi)");
 		
 		return;
 	#endif
@@ -354,13 +439,44 @@ void Operators::scalar_spectral_2_physical(
 {
 	o_physical.setup_if_required(i_spectral.sphere2DDataConfig);
 	#if SWEET_USE_SPHERE2D_GPU
+		cplx *d_spectral = nullptr;
+		double *d_grid = nullptr;
+
+		const size_t spectral_bytes =
+				sphere2DDataConfig->spectral_array_data_number_of_elements
+				* sizeof(*i_spectral.spectral_space_data);
+		const size_t grid_bytes =
+				sphere2DDataConfig->grid_number_elements * sizeof(double);
+
+		cudaError_t error = cudaMalloc((void**)&d_spectral, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_spectral): ")+cudaGetErrorString(error));
+
+		error = cudaMalloc((void**)&d_grid, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_grid): ")+cudaGetErrorString(error));
+
+		error = cudaMemcpy(d_spectral, i_spectral.spectral_space_data, spectral_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(spectral: host-to-device): ")+cudaGetErrorString(error));
+
 		cu_SH_to_spat(
-					sphere2DDataConfig->shtns,
-					i_spectral.spectral_space_data,
-					o_physical.grid_space_data,
-					sphere2DDataConfig->spectral_modes_n_max
+				sphere2DDataConfig->shtns,
+				d_spectral,
+				d_grid,
+				sphere2DDataConfig->spectral_modes_n_max
 			);
-		
+
+		error = cudaDeviceSynchronize();
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cu_SH_to_spat: ")+cudaGetErrorString(error));
+
+		error = cudaMemcpy(o_physical.grid_space_data, d_grid, grid_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(grid: device-to-host): ")+cudaGetErrorString(error));
+
+		cudaFree(d_grid);
+		cudaFree(d_spectral);
 		return;
 	#endif
 	SH_to_spat(
@@ -378,13 +494,31 @@ Sphere2D::DataGrid Operators::scalar_spectral_2_physical(
 {
 	Sphere2D::DataGrid retdata(i_spectral.sphere2DDataConfig);
 #if SWEET_USE_SPHERE2D_GPU
-		cu_SH_to_spat(
-					sphere2DDataConfig->shtns,
-					i_spectral.spectral_space_data,
-					retdata.grid_space_data,
-					sphere2DDataConfig->spectral_modes_n_max
-			);
-		
+		cplx *d_spectral = nullptr;
+		double *d_grid = nullptr;
+		const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*i_spectral.spectral_space_data);
+		const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+
+		cudaError_t error = cudaMalloc((void**)&d_spectral, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_spectral): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_grid, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_grid): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(d_spectral, i_spectral.spectral_space_data, spectral_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(spectral: host-to-device): ")+cudaGetErrorString(error));
+
+		cu_SH_to_spat(sphere2DDataConfig->shtns, d_spectral, d_grid, sphere2DDataConfig->spectral_modes_n_max);
+		error = cudaDeviceSynchronize();
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cu_SH_to_spat: ")+cudaGetErrorString(error));
+		error = cudaMemcpy(retdata.grid_space_data, d_grid, grid_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(grid: device-to-host): ")+cudaGetErrorString(error));
+
+		cudaFree(d_grid);
+		cudaFree(d_spectral);
 		return retdata;
 	#endif
 	SH_to_spat(
@@ -405,13 +539,37 @@ void Operators::scalar_grid_2_spectral(
 	o_spectral.setup_if_required(i_physical.sphere2DDataConfig);
 
 	#if SWEET_USE_SPHERE2D_GPU
-		cu_spat_to_SH(
-			sphere2DDataConfig->shtns,
-			i_physical.grid_space_data,
-			o_spectral.spectral_space_data,
-			sphere2DDataConfig->spectral_modes_n_max
-		);
+			double *d_grid = nullptr;
+			cplx *d_spectral = nullptr;
+			const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+			const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*o_spectral.spectral_space_data);
 
+			cudaError_t error = cudaMalloc((void**)&d_grid, grid_bytes);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMalloc(d_grid): ")+cudaGetErrorString(error));
+			error = cudaMalloc((void**)&d_spectral, spectral_bytes);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMalloc(d_spectral): ")+cudaGetErrorString(error));
+			error = cudaMemcpy(d_grid, i_physical.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMemcpy(grid: host-to-device): ")+cudaGetErrorString(error));
+
+			cu_spat_to_SH(
+					sphere2DDataConfig->shtns,
+					d_grid,
+					d_spectral,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+
+			error = cudaDeviceSynchronize();
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cu_spat_to_SH: ")+cudaGetErrorString(error));
+			error = cudaMemcpy(o_spectral.spectral_space_data, d_spectral, spectral_bytes, cudaMemcpyDeviceToHost);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMemcpy(spectral: device-to-host): ")+cudaGetErrorString(error));
+
+			cudaFree(d_spectral);
+			cudaFree(d_grid);
 		return;
 	#endif
 	spat_to_SH(
@@ -428,13 +586,37 @@ DataSpectral Operators::scalar_grid_2_spectral(
 {
 	Sphere2D::DataSpectral retdata(i_physical.sphere2DDataConfig);
 	#if SWEET_USE_SPHERE2D_GPU
-		cu_spat_to_SH(
-			sphere2DDataConfig->shtns,
-			i_physical.grid_space_data,
-				retdata.spectral_space_data,
-			sphere2DDataConfig->spectral_modes_n_max
-		);
+			double *d_grid = nullptr;
+			cplx *d_spectral = nullptr;
+			const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+			const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*retdata.spectral_space_data);
 
+			cudaError_t error = cudaMalloc((void**)&d_grid, grid_bytes);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMalloc(d_grid): ")+cudaGetErrorString(error));
+			error = cudaMalloc((void**)&d_spectral, spectral_bytes);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMalloc(d_spectral): ")+cudaGetErrorString(error));
+			error = cudaMemcpy(d_grid, i_physical.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMemcpy(grid: host-to-device): ")+cudaGetErrorString(error));
+
+			cu_spat_to_SH(
+					sphere2DDataConfig->shtns,
+					d_grid,
+					d_spectral,
+					sphere2DDataConfig->spectral_modes_n_max
+			);
+
+			error = cudaDeviceSynchronize();
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cu_spat_to_SH: ")+cudaGetErrorString(error));
+			error = cudaMemcpy(retdata.spectral_space_data, d_spectral, spectral_bytes, cudaMemcpyDeviceToHost);
+			if (error != cudaSuccess)
+				SWEETErrorFatal(std::string("cudaMemcpy(spectral: device-to-host): ")+cudaGetErrorString(error));
+
+			cudaFree(d_spectral);
+			cudaFree(d_grid);
 		return retdata; 
 	#endif
 
@@ -464,14 +646,52 @@ DataSpectral Operators::uv_2_vort(
 		#endif
 	#endif
 	#if SWEET_USE_SPHERE2D_GPU
+		double *d_u = nullptr;
+		double *d_v = nullptr;
+		cplx *d_vort = nullptr;
+		cplx *d_tmp = nullptr;
+		const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+		const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*vort.spectral_space_data);
+
+		cudaError_t error = cudaMalloc((void**)&d_u, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_u): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_v, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_v): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_vort, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_vort): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_tmp, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_tmp): ")+cudaGetErrorString(error));
+
+		error = cudaMemcpy(d_u, i_u.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(u: host-to-device): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(d_v, i_v.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(v: host-to-device): ")+cudaGetErrorString(error));
+
 		cu_spat_to_SHsphtor(
-			sphere2DDataConfig->shtns,
-			i_u.grid_space_data,
-			i_v.grid_space_data,
-			vort.spectral_space_data,
-			tmp.spectral_space_data,
-			sphere2DDataConfig->spectral_modes_n_max
-	);
+				sphere2DDataConfig->shtns,
+				d_u, d_v, d_vort, d_tmp,
+				sphere2DDataConfig->spectral_modes_n_max
+		);
+		error = cudaDeviceSynchronize();
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cu_spat_to_SHsphtor: ")+cudaGetErrorString(error));
+		error = cudaMemcpy(vort.spectral_space_data, d_vort, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(vort: device-to-host): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(tmp.spectral_space_data, d_tmp, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(tmp: device-to-host): ")+cudaGetErrorString(error));
+
+		cudaFree(d_tmp);
+		cudaFree(d_vort);
+		cudaFree(d_v);
+		cudaFree(d_u);
 
 		return laplace(vort)*r;
 	#endif
@@ -518,14 +738,52 @@ DataSpectral Operators::uv_2_div(
 		#endif
 	#endif
 		#if SWEET_USE_SPHERE2D_GPU
+		double *d_u = nullptr;
+		double *d_v = nullptr;
+		cplx *d_tmp = nullptr;
+		cplx *d_div = nullptr;
+		const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+		const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*div.spectral_space_data);
+
+		cudaError_t error = cudaMalloc((void**)&d_u, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_u): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_v, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_v): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_tmp, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_tmp): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_div, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_div): ")+cudaGetErrorString(error));
+
+		error = cudaMemcpy(d_u, i_u.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(u: host-to-device): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(d_v, i_v.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(v: host-to-device): ")+cudaGetErrorString(error));
+
 		cu_spat_to_SHsphtor(
-			sphere2DDataConfig->shtns,
-			i_u.grid_space_data,
-			i_v.grid_space_data,
-			tmp.spectral_space_data,
-			div.spectral_space_data,
-			sphere2DDataConfig->spectral_modes_n_max
-	);
+				sphere2DDataConfig->shtns,
+				d_u, d_v, d_tmp, d_div,
+				sphere2DDataConfig->spectral_modes_n_max
+		);
+		error = cudaDeviceSynchronize();
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cu_spat_to_SHsphtor: ")+cudaGetErrorString(error));
+		error = cudaMemcpy(div.spectral_space_data, d_div, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(div: device-to-host): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(tmp.spectral_space_data, d_tmp, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(tmp: device-to-host): ")+cudaGetErrorString(error));
+
+		cudaFree(d_div);
+		cudaFree(d_tmp);
+		cudaFree(d_v);
+		cudaFree(d_u);
 
 		return laplace(div)*r;
 	#endif
@@ -560,14 +818,52 @@ void Operators::uv_2_vrtdiv(
 		#endif
 	#endif
 	#if SWEET_USE_SPHERE2D_GPU
+		double *d_u = nullptr;
+		double *d_v = nullptr;
+		cplx *d_vrt = nullptr;
+		cplx *d_div = nullptr;
+		const size_t grid_bytes = sphere2DDataConfig->grid_number_elements * sizeof(double);
+		const size_t spectral_bytes = sphere2DDataConfig->spectral_array_data_number_of_elements * sizeof(*o_vrt.spectral_space_data);
+
+		cudaError_t error = cudaMalloc((void**)&d_u, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_u): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_v, grid_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_v): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_vrt, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_vrt): ")+cudaGetErrorString(error));
+		error = cudaMalloc((void**)&d_div, spectral_bytes);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMalloc(d_div): ")+cudaGetErrorString(error));
+
+		error = cudaMemcpy(d_u, i_u.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(u: host-to-device): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(d_v, i_v.grid_space_data, grid_bytes, cudaMemcpyHostToDevice);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(v: host-to-device): ")+cudaGetErrorString(error));
+
 		cu_spat_to_SHsphtor(
-			sphere2DDataConfig->shtns,
-			i_u.grid_space_data,
-			i_v.grid_space_data,
-			o_vrt.spectral_space_data,
-			o_div.spectral_space_data,
-			sphere2DDataConfig->spectral_modes_n_max
-	);
+				sphere2DDataConfig->shtns,
+				d_u, d_v, d_vrt, d_div,
+				sphere2DDataConfig->spectral_modes_n_max
+		);
+		error = cudaDeviceSynchronize();
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cu_spat_to_SHsphtor: ")+cudaGetErrorString(error));
+		error = cudaMemcpy(o_vrt.spectral_space_data, d_vrt, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(vrt: device-to-host): ")+cudaGetErrorString(error));
+		error = cudaMemcpy(o_div.spectral_space_data, d_div, spectral_bytes, cudaMemcpyDeviceToHost);
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string("cudaMemcpy(div: device-to-host): ")+cudaGetErrorString(error));
+
+		cudaFree(d_div);
+		cudaFree(d_vrt);
+		cudaFree(d_v);
+		cudaFree(d_u);
 
 		o_vrt = laplace(o_vrt)*r;
 		o_div = laplace(o_div)*r;
