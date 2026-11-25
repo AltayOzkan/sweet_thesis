@@ -139,22 +139,23 @@ public:
 	{
 		double sum = 0;
 
-#if SPHERE2D_DATA_GRID_LAYOUT	== SPHERE2D_DATA_LAT_CONTIGUOUS
-#error "TODO"
-#else
 
 		for (int jlat = 0; jlat < sphere2DDataConfig->grid_num_lat; jlat++)
 		{
 			for (int ilon = 0; ilon < sphere2DDataConfig->grid_num_lon; ilon++)
 			{
+				#if SPHERE2D_DATA_GRID_LAYOUT == SPHERE2D_DATA_LAT_CONTIGUOUS
+				double value = i_data.grid_space_data[ilon*sphere2DDataConfig->grid_num_lat + jlat];
+#else
 				double value = i_data.grid_space_data[jlat*sphere2DDataConfig->grid_num_lon + ilon];
+#endif
 
 				value *= gauss_weights[jlat]*sphere2DDataConfig->lat_cogaussian[jlat];
 
 				sum += value;
 			}
 		}
-#endif
+
 
 		sum /= (double)sphere2DDataConfig->grid_num_lon;
 
@@ -178,19 +179,20 @@ public:
 
 		double sum = 0;
 
-#if SPHERE2D_DATA_GRID_LAYOUT	== SPHERE2D_DATA_LAT_CONTIGUOUS
-#error "TODO"
-#else
 		for (int jlat = 0; jlat < sphere2DDataConfig->grid_num_lat; jlat++)
 		{
 			for (int ilon = 0; ilon < sphere2DDataConfig->grid_num_lon; ilon++)
 			{
+				#if SPHERE2D_DATA_GRID_LAYOUT == SPHERE2D_DATA_LAT_CONTIGUOUS
+				double value = data.grid_space_data[ilon*sphere2DDataConfig->grid_num_lat + jlat];
+#else
 				double value = data.grid_space_data[jlat*sphere2DDataConfig->grid_num_lon + ilon];
+#endif
 
 				sum += value*gauss_weights[jlat];
 			}
 		}
-#endif
+
 		sum /= (double)sphere2DDataConfig->grid_num_lon;
 
 		sum *= 2.0*M_PI;

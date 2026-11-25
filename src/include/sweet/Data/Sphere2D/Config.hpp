@@ -20,6 +20,14 @@
 #include <sweet/LibMath/shtns_inc.hpp>
 #include <stdexcept>
 
+#ifndef SWEET_USE_SPHERE2D_GPU
+#define SWEET_USE_SPHERE2D_GPU 0
+#endif
+
+#if SWEET_USE_SPHERE2D_GPU
+#include <shtns_cuda.h>
+#endif
+
 #if SWEET_MPI
 #	include <mpi.h>
 #endif
@@ -32,7 +40,11 @@
 //#define SPHERE2D_DATA_GRID_LAYOUT	SPHERE2D_DATA_LAT_CONTIGUOUS
 
 // SHTNS shallow water example
-#define SPHERE2D_DATA_GRID_LAYOUT		SPHERE2D_DATA_LON_CONTIGUOUS
+#if SWEET_USE_SPHERE2D_GPU
+#define SPHERE2D_DATA_GRID_LAYOUT SPHERE2D_DATA_LAT_CONTIGUOUS
+#else
+#define SPHERE2D_DATA_GRID_LAYOUT SPHERE2D_DATA_LON_CONTIGUOUS
+#endif
 
 namespace sweet {
 namespace Data {
@@ -223,6 +235,8 @@ private:
 	bool setup_data()
 	{
 		#if SWEET_USE_SPHERE2D_GPU
+    if (shtns->nlat % 4 != 0)
+        throw std::runtime_error("SHTns 3.6 GPU transforms require nlat to be a multiple of 4");
     const int device = cushtns_init_gpu(shtns);
 
     if (device < 0)
@@ -769,9 +783,7 @@ public:
 	{
 		if (shtns == nullptr)
 			return;
-#if SWEET_USE_SPHERE2D_GPU
-	cushtns_release_gpu(shtns);
-#endif
+// shtns_unset_grid below also releases SHTns GPU resources.
 
 		fftw_free(lat_cogaussian);
 		lat_cogaussian = nullptr;

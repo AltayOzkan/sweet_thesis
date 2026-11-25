@@ -8,7 +8,7 @@
 
 #if SWEET_USE_SPHERE2D_GPU
 #include <cuda_runtime.h>
-#include <shtns_cuda.h>
+// SHTns CUDA declarations are included by Config.hpp.
 #endif
 
 
@@ -326,7 +326,12 @@ void Operators::vrtdiv_2_uv(
 
 	o_u.setup_if_required(i_vrt.sphere2DDataConfig);
 	o_v.setup_if_required(i_vrt.sphere2DDataConfig);
-		#if SWEET_USE_SPHERE2D_GPU
+	#if SWEET_USE_SPHERE2D_GPU
+	auto check_cuda = [](cudaError_t error, const char *operation)
+	{
+		if (error != cudaSuccess)
+			SWEETErrorFatal(std::string(operation)+": "+cudaGetErrorString(error));
+	};
 	cplx *d_psi = nullptr;
 	cplx *d_phi = nullptr;
 	double *d_u = nullptr;

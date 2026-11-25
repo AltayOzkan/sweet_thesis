@@ -32,7 +32,7 @@
 
 #if SWEET_USE_SPHERE2D_GPU
 #include <cuda_runtime.h>
-#include <shtns_cuda.h>
+// SHTns CUDA declarations are included by Config.hpp.
 #endif
 
 
@@ -325,33 +325,20 @@ void DataSpectral::loadSphere2DDataGrid(
 		const Sphere2D::DataGrid &i_sphere2DDataGrid
 )
 {
-#if SWEET_USE_SPHERE2D_GPU
-	loadSphere2DDataGrid(i_sphere2DDataGrid, true);
-	return;
-#endif
-	/**
-	 * Warning: The sphat_2_SH function is an in-situ operation.
-	 * Therefore, the data in the source array will be destroyed.
-	 * Hence, we create a copy
-	 */
-	Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
-	spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
+	loadSphere2DDataGrid(i_sphere2DDataGrid, SWEET_USE_SPHERE2D_GPU != 0);
 }
 
 void DataSpectral::loadSphere2DDataGrid(
 	const Sphere2D::DataGrid &i_sphere2DDataGrid,
 	bool i_use_gpu
 ){
-#if !SWEET_USE_SPHERE2D_GPU
-	if (i_use_gpu)
-		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
-	return;
-#else
-	if(!i_use_gpu){
-		loadSphere2DDataGrid(i_sphere2DDataGrid);
+	if (!i_use_gpu)
+	{
+		Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
+		spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
 		return;
 	}
-
+#if SWEET_USE_SPHERE2D_GPU
 	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
 	{
 		if (i_error != cudaSuccess)
@@ -419,6 +406,8 @@ void DataSpectral::loadSphere2DDataGrid(
 
 	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
 	check_cuda(cudaFree(d_grid), "cudaFree(d_grid)");
+#else
+	SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
 #endif
 }
 
@@ -429,29 +418,19 @@ void DataSpectral::loadSphere2DDataGrid(
  */
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 {
-#if SWEET_USE_SPHERE2D_GPU
-	return getSphere2DDataGrid(true);
-#endif
-	/**
-	 * Warning: This is an in-situ operation.
-	 * Therefore, the data in the source array will be destroyed.
-	 */
-	Sphere2D::DataSpectral tmp(*this);
-	Sphere2D::DataGrid retval(sphere2DDataConfig);
-	SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data);
-
-	return retval;
+	return getSphere2DDataGrid(SWEET_USE_SPHERE2D_GPU != 0);
 }
 //GPU destekli yapıcaz bunu da 
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 {
-#if !SWEET_USE_SPHERE2D_GPU
-	if (i_use_gpu)
-		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
-	return getSphere2DDataGrid();
-#else
 	if (!i_use_gpu)
-		return getSphere2DDataGrid();
+	{
+		Sphere2D::DataSpectral tmp(*this);
+		Sphere2D::DataGrid retval(sphere2DDataConfig);
+		SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data);
+		return retval;
+	}
+#if SWEET_USE_SPHERE2D_GPU
 	/**
 	 * Warning: This is an in-situ operation.
 	 * Therefore, the data in the source array will be destroyed.
@@ -526,6 +505,9 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
 
 	return retval;
+#else
+	SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
+	return Sphere2D::DataGrid(sphere2DDataConfig);
 #endif
 }  
 
@@ -538,216 +520,28 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
  */
 Sphere2D::DataGrid DataSpectral::toGrid()	const
 {
-#if SWEET_USE_SPHERE2D_GPU
-	return toGrid(true);
-#endif
-	/**
-	 * Warning: This is an in-situ operation.
-	 * Therefore, the data in the source array will be destroyed.
-	 */
-	Sphere2D::DataSpectral tmp(*this);
-	Sphere2D::DataGrid retval(sphere2DDataConfig);
-
-	SH_to_spat(sphere2DDataConfig->shtns, tmp.spectral_space_data, retval.grid_space_data);
-
-	return retval;
+	return getSphere2DDataGrid();
 }
 
 Sphere2D::DataGrid DataSpectral::toGrid(bool i_use_gpu)	const
 {
-#if !SWEET_USE_SPHERE2D_GPU
-	if (i_use_gpu)
-		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
-	return toGrid();
-#else
-	if(!i_use_gpu) return toGrid();
-	/**
-	 * Warning: This is an in-situ operation.
-	 * Therefore, the data in the source array will be destroyed.
-	 */
-
-	Sphere2D::DataSpectral tmp(*this);
-	Sphere2D::DataGrid retval(sphere2DDataConfig);
-
-	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
-	{
-		if (i_error != cudaSuccess)
-		{
-			SWEETErrorFatal(
-				std::string(i_operation)+": "+cudaGetErrorString(i_error)
-			);
-		}
-	};
-
-	cplx *d_spectral = nullptr;
-	double *d_grid = nullptr;
-
-	const size_t spectral_bytes =
-			sphere2DDataConfig->spectral_array_data_number_of_elements
-			* sizeof(*tmp.spectral_space_data);
-
-	const size_t grid_bytes =
-			sphere2DDataConfig->grid_number_elements
-			* sizeof(*retval.grid_space_data);
-
-	check_cuda(
-			cudaMalloc((void**)&d_spectral, spectral_bytes),
-			"cudaMalloc(d_spectral)"
-		);
-
-	check_cuda(
-			cudaMalloc((void**)&d_grid, grid_bytes),
-			"cudaMalloc(d_grid)"
-		);
-
-	check_cuda(
-			cudaMemcpy(
-				d_spectral,
-				tmp.spectral_space_data,
-				spectral_bytes,
-				cudaMemcpyHostToDevice
-			),
-			"cudaMemcpy(spectral: host-to-device)"
-		);
-
-	cu_SH_to_spat(
-			sphere2DDataConfig->shtns,
-			d_spectral,
-			d_grid,
-			sphere2DDataConfig->spectral_modes_n_max
-	);
-
-	check_cuda(
-			cudaDeviceSynchronize(),
-			"cu_SH_to_spat"
-		);
-
-	check_cuda(
-			cudaMemcpy(
-				retval.grid_space_data,
-				d_grid,
-				grid_bytes,
-				cudaMemcpyDeviceToHost
-			),
-			"cudaMemcpy(grid: device-to-host)"
-		);
-
-	check_cuda(cudaFree(d_grid), "cudaFree(d_grid)");
-	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
-
-	return retval;
-#endif
+	return getSphere2DDataGrid(i_use_gpu);
 }
 
 
 Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex()	const
 {
-#if SWEET_USE_SPHERE2D_GPU
-	return getSphere2DDataGridComplex(true);
-#endif
-	Sphere2DComplex::DataGrid out(sphere2DDataConfig);
-
-	/*
-	 * WARNING:
-	 * We have to use a temporary array here because of destructive SH transformations
-	 */
-	Sphere2D::DataSpectral tmp_spectral(*this);
-	Sphere2D::DataGrid tmp_physical(sphere2DDataConfig);
-	SH_to_spat(sphere2DDataConfig->shtns, tmp_spectral.spectral_space_data, tmp_physical.grid_space_data);
-
-	sweet::Memory::parmemcpy(out.grid_space_data, tmp_physical.grid_space_data, sizeof(double)*sphere2DDataConfig->grid_number_elements);
-
-	return out;
+	return getSphere2DDataGridComplex(SWEET_USE_SPHERE2D_GPU != 0);
 }
 
 Sphere2DComplex::DataGrid DataSpectral::getSphere2DDataGridComplex(bool i_use_gpu)	const
 {
-#if !SWEET_USE_SPHERE2D_GPU
-	if (i_use_gpu)
-		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
-	return getSphere2DDataGridComplex();
-#else
-	if (!i_use_gpu)
-		return getSphere2DDataGridComplex();
-
+	const Sphere2D::DataGrid physical = getSphere2DDataGrid(i_use_gpu);
 	Sphere2DComplex::DataGrid out(sphere2DDataConfig);
-	/*
-	 * WARNING:
-	 * We have to use a temporary array here because of destructive SH transformations
-	 */
-	Sphere2D::DataSpectral tmp_spectral(*this);
-	Sphere2D::DataGrid tmp_physical(sphere2DDataConfig);
-
-	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
-	{
-		if (i_error != cudaSuccess)
-		{
-			SWEETErrorFatal(
-				std::string(i_operation)+": "+cudaGetErrorString(i_error)
-			);
-		}
-	};
-
-	cplx *d_spectral = nullptr;
-	double *d_grid = nullptr;
-
-	const size_t spectral_bytes =
-			sphere2DDataConfig->spectral_array_data_number_of_elements
-			* sizeof(*tmp_spectral.spectral_space_data);
-
-	const size_t grid_bytes =
-			sphere2DDataConfig->grid_number_elements
-			* sizeof(*tmp_physical.grid_space_data);
-
-	check_cuda(
-			cudaMalloc((void**)&d_spectral, spectral_bytes),
-			"cudaMalloc(d_spectral)"
-		);
-
-	check_cuda(
-			cudaMalloc((void**)&d_grid, grid_bytes),
-			"cudaMalloc(d_grid)"
-		);
-
-	check_cuda(
-			cudaMemcpy(
-				d_spectral,
-				tmp_spectral.spectral_space_data,
-				spectral_bytes,
-				cudaMemcpyHostToDevice
-			),
-			"cudaMemcpy(spectral: host-to-device)"
-		);
-
-	cu_SH_to_spat(
-			sphere2DDataConfig->shtns,
-			d_spectral,
-			d_grid,
-			sphere2DDataConfig->spectral_modes_n_max
-	);
-
-	check_cuda(
-			cudaDeviceSynchronize(),
-			"cu_SH_to_spat"
-		);
-
-	check_cuda(
-			cudaMemcpy(
-				tmp_physical.grid_space_data,
-				d_grid,
-				grid_bytes,
-				cudaMemcpyDeviceToHost
-			),
-			"cudaMemcpy(grid: device-to-host)"
-		);
-
-	check_cuda(cudaFree(d_grid), "cudaFree(d_grid)");
-	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
-
-	sweet::Memory::parmemcpy(out.grid_space_data, tmp_physical.grid_space_data, sizeof(double)*sphere2DDataConfig->grid_number_elements);
-
+	// Convert real values element by element; complex<double> has a different layout.
+	for (std::size_t i = 0; i < sphere2DDataConfig->grid_number_elements; ++i)
+		out.grid_space_data[i] = physical.grid_space_data[i];
 	return out;
-#endif
 }
 
 
@@ -1166,28 +960,20 @@ DataSpectral DataSpectral::spectral_solve_laplace(
 
 const Sphere2D::DataSpectral& DataSpectral::spectral_truncate()	const
 {
-#if SWEET_USE_SPHERE2D_GPU
-	return spectral_truncate(true);
-#endif
-	Sphere2D::DataGrid tmp(sphere2DDataConfig);
-
-	SH_to_spat(sphere2DDataConfig->shtns, spectral_space_data, tmp.grid_space_data);
-	spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
-
-	return *this;
+	return spectral_truncate(SWEET_USE_SPHERE2D_GPU != 0);
 }
 
 
 const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	const
 {
-#if !SWEET_USE_SPHERE2D_GPU
-	if (i_use_gpu)
-		SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
-	return spectral_truncate();
-#else
 	if (!i_use_gpu)
-		return spectral_truncate();
-
+	{
+		Sphere2D::DataGrid tmp(sphere2DDataConfig);
+		SH_to_spat(sphere2DDataConfig->shtns, spectral_space_data, tmp.grid_space_data);
+		spat_to_SH(sphere2DDataConfig->shtns, tmp.grid_space_data, spectral_space_data);
+		return *this;
+	}
+#if SWEET_USE_SPHERE2D_GPU
 	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
 	{
 		if (i_error != cudaSuccess)
@@ -1266,6 +1052,9 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	co
 	check_cuda(cudaFree(d_grid), "cudaFree(d_grid)");
 	check_cuda(cudaFree(d_spectral), "cudaFree(d_spectral)");
 
+	return *this;
+#else
+	SWEETErrorFatal("Sphere2D GPU transforms are disabled; configure with --sphere2d-gpu=enable");
 	return *this;
 #endif
 }

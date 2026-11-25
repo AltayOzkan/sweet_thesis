@@ -557,6 +557,14 @@ class JobCompileOptions(InfoError):
 
     def sconsValidateOptions(self):
 
+        if self.sphere2d_gpu == 'enable':
+            if (self.threading != 'off' or
+                    self.rexi_thread_parallel_sum == 'enable' or
+                    self.parallel_sdc_par_model not in ['off', None]):
+                raise Exception("Sphere2D GPU transforms require --threading=off, "
+                                "--rexi-thread-parallel-sum=disable and "
+                                "--parallel-sdc-par-model=off; concurrent transforms need separate GPU plans")
+
         for _ in self.shacksCompile.values():
             _.sconsValidateOptions(self)
 
@@ -709,6 +717,9 @@ class JobCompileOptions(InfoError):
 
                     if self.sphere2d_spectral_dealiasing == 'enable':
                         retval+='_spdeal'
+
+            if self.sphere2d_gpu == 'enable':
+                retval+='_spgpu'
 
             if self.gui == 'enable':
                 retval+='_gui'

@@ -512,8 +512,27 @@ else:
 
 
 
+if jg.sphere2d_gpu == "enable" and jg.libsph != "enable":
+    raise Exception("--sphere2d-gpu=enable requires Sphere2D spectral support")
+
 if jg.libsph == "enable":
-    if jg.threading == "omp":
+    if jg.sphere2d_gpu == "enable":
+        cuda_path = os.environ.get("CUDA_PATH", "")
+        if not os.path.isfile(os.path.join(cuda_path, "include", "cuda_runtime.h")):
+            raise Exception("Set CUDA_PATH to an installed NVIDIA CUDA Toolkit")
+        cuda_archive = os.path.join(local_software_env_dir, "lib", "libshtns_cuda.a")
+        if not os.path.isfile(cuda_archive):
+            raise Exception("Missing " + cuda_archive +
+                            "; run SWEET_SPHERE2D_GPU=enable ./install_shtns.sh FORCE in local_software")
+        env.Append(CPPPATH=[os.path.join(cuda_path, "include")])
+        env.Append(LIBPATH=[os.path.join(local_software_env_dir, "lib"),
+                           os.path.join(cuda_path, "lib64"), os.path.join(cuda_path, "lib")])
+        # Driver stubs can be used at link time only, never in LD_LIBRARY_PATH.
+        stub_path = os.path.join(cuda_path, "lib64", "stubs")
+        if os.path.isdir(stub_path):
+            env.Append(LIBPATH=[stub_path])
+        env.Append(LIBS=["shtns_cuda", "cufft", "nvrtc", "cudart", "cuda"])
+    elif jg.threading == "omp":
         env.Append(LIBS=["shtns_omp"])
     else:
         env.Append(LIBS=["shtns"])

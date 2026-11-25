@@ -3,7 +3,32 @@
 source ./lib_install_helpers.sh ""
 
 PKG_NAME="SHTNS"
-PKG_INSTALLED_FILE="$MULE_LOCAL_SOFTWARE_ENV_DIR/lib/libshtns.a"
+# An explicit selection supports GCC/Clang hosts with an NVIDIA CUDA Toolkit.
+# Retain the existing NVIDIA compiler default when no selection is provided.
+if [[ -z "${SWEET_SPHERE2D_GPU}" ]]; then
+    if [[ "$MULE_CXX_COMPILER" == "nvidia" ]]; then
+        SWEET_SPHERE2D_GPU=enable
+    else
+        SWEET_SPHERE2D_GPU=disable
+    fi
+fi
+case "$SWEET_SPHERE2D_GPU" in
+    enable)
+        if [[ ! -f "${CUDA_PATH}/include/cuda_runtime.h" || ! -x "${CUDA_PATH}/bin/nvcc" ]]; then
+            echo "ERROR: CUDA_PATH must contain a CUDA Toolkit with include/cuda_runtime.h and bin/nvcc" >&2
+            exit 1
+        fi
+        export PATH="${CUDA_PATH}/bin:${PATH}"
+        PKG_INSTALLED_FILE="$MULE_LOCAL_SOFTWARE_ENV_DIR/lib/libshtns_cuda_omp.a"
+        ;;
+    disable)
+        PKG_INSTALLED_FILE="$MULE_LOCAL_SOFTWARE_ENV_DIR/lib/libshtns.a"
+        ;;
+    *)
+        echo "ERROR: SWEET_SPHERE2D_GPU must be enable or disable" >&2
+        exit 1
+        ;;
+esac
 
 PKG_URL_SRC="shtns-3.6-1.tar.gz"
 #PKG_URL_SRC="shtns-3.7.3.tar.gz"
@@ -27,7 +52,7 @@ if [[ ! -z "$CC" ]]; then
 	fi
 fi
 
-if [[ "$MULE_CXX_COMPILER" = "nvidia" ]]; then
+if [[ "$SWEET_SPHERE2D_GPU" = "enable" ]]; then
 	CONFIGURE_EXTRA_FLAGS+=" --enable-cuda --disable-hip"
 else
 	CONFIGURE_EXTRA_FLAGS+=" --disable-cuda --disable-hip"
@@ -37,14 +62,14 @@ fi
 if [[ "$MULE_CXX_COMPILER" = "llvm" ]]; then
 	export CFLAGS="$CFLAGS -fPIC"
 fi
-if [[ "$MULE_CXX_COMPILER" = cu"gcc" ]]; then
+if [[ "$MULE_CXX_COMPILER" = "gcc" ]]; then
 	export CFLAGS="$CFLAGS -fPIC"
 fi
 if [[ "$MULE_CXX_COMPILER" = "intel" ]]; then
 	export CFLAGS="$CFLAGS -fPIC"
 fi
 
-if [[ "$MULE_CXX_COMPILER" != "nvidia" ]]; then
+if [[ "$SWEET_SPHERE2D_GPU" = "disable" ]]; then
 	# Disable CUDA for non-NVIDIA builds.
 	export CUDA_PATH=""
 fi
