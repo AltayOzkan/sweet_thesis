@@ -5,6 +5,7 @@
 #endif 
 
 #if SWEET_USE_SPHERE2D_GPU
+#include <cuda_runtime.h>
 #include <shtns_cuda.h>
 #endif
 
@@ -179,18 +180,112 @@ void Operators::grad_2_vec(
 	o_u.setup_if_required(i_phi.sphere2DDataConfig);
 	o_v.setup_if_required(i_phi.sphere2DDataConfig);
 	#if SWEET_USE_SPHERE2D_GPU
-	
-		cu_SHsphtor_to_spat(
-					sphere2DDataConfig->shtns,
-					psi.spectral_space_data,
-					i_phi.spectral_space_data,
-					o_u.grid_space_data,
-					o_v.grid_space_data,
-					sphere2DDataConfig->spectral_modes_n_max
+
+	auto check_cuda = [](cudaError_t i_error, const char *i_operation)
+	{
+		if (i_error != cudaSuccess)
+		{
+			SWEETErrorFatal(
+				std::string(i_operation)+": "+cudaGetErrorString(i_error)
 			);
-		o_u *= ir;
-		o_v *= ir;
-		return;
+		}
+	};
+
+	cplx *d_psi = nullptr;
+	cplx *d_phi = nullptr;
+	double *d_u = nullptr;
+	double *d_v = nullptr;
+
+	const size_t spectral_bytes =
+			sphere2DDataConfig->spectral_array_data_number_of_elements
+			* sizeof(*psi.spectral_space_data);
+
+	const size_t grid_bytes =
+			sphere2DDataConfig->grid_number_elements
+			* sizeof(double);
+
+	check_cuda(
+			cudaMalloc((void**)&d_psi, spectral_bytes),
+			"cudaMalloc(d_psi)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_phi, spectral_bytes),
+			"cudaMalloc(d_phi)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_u, grid_bytes),
+			"cudaMalloc(d_u)"
+		);
+
+	check_cuda(
+			cudaMalloc((void**)&d_v, grid_bytes),
+			"cudaMalloc(d_v)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				d_psi,
+				psi.spectral_space_data,
+				spectral_bytes,
+				cudaMemcpyHostToDevice
+			),
+			"cudaMemcpy(psi: host-to-device)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				d_phi,
+				i_phi.spectral_space_data,
+				spectral_bytes,
+				cudaMemcpyHostToDevice
+			),
+			"cudaMemcpy(phi: host-to-device)"
+		);
+
+	cu_SHsphtor_to_spat(
+			sphere2DDataConfig->shtns,
+			d_psi,
+			d_phi,
+			d_u,
+			d_v,
+			sphere2DDataConfig->spectral_modes_n_max
+	);
+
+	check_cuda(
+			cudaDeviceSynchronize(),
+			"cu_SHsphtor_to_spat"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				o_u.grid_space_data,
+				d_u,
+				grid_bytes,
+				cudaMemcpyDeviceToHost
+			),
+			"cudaMemcpy(u: device-to-host)"
+		);
+
+	check_cuda(
+			cudaMemcpy(
+				o_v.grid_space_data,
+				d_v,
+				grid_bytes,
+				cudaMemcpyDeviceToHost
+			),
+			"cudaMemcpy(v: device-to-host)"
+		);
+
+	check_cuda(cudaFree(d_v), "cudaFree(d_v)");
+	check_cuda(cudaFree(d_u), "cudaFree(d_u)");
+	check_cuda(cudaFree(d_phi), "cudaFree(d_phi)");
+	check_cuda(cudaFree(d_psi), "cudaFree(d_psi)");
+
+	o_u *= ir;
+	o_v *= ir;
+	return;
 	#endif
 	
 	SHsphtor_to_spat(
