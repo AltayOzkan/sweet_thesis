@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.24)
+project(cuda_buffer_checks LANGUAGES CXX)
+add_executable(test_cuda_buffer test_cuda_buffer.cpp)
+target_compile_features(test_cuda_buffer PRIVATE cxx_std_17)
+target_include_directories(test_cuda_buffer PRIVATE mock ../../src/include)
+enable_testing()
+add_test(NAME CudaBuffer.HostContract COMMAND test_cuda_buffer)

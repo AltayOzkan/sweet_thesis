@@ -1,63 +1,71 @@
-IMPLEMENTED PYTHON CPU/GPU TEST
+CPU/GPU Simulation Comparison
+=============================
 
-python/test_short_simulation.py has no empty methods. It runs each CPU/CUDA
-executable once in a separate temporary directory, then produces three test
-results for the phi_pert, vrt, and div fields.
+The integration harness runs CPU and CUDA executables once each in separate
+temporary directories and compares phi_pert, vrt, and div at t=60. Its three
+cases carry the gpu marker. Default pytest runs only the local unit tests:
+    .venv/bin/python -m pytest
 
-Directory: /Users/altayozkan/Documents/Thesis/sweet_thesis/tests/gpu_gtest
-Initial environment setup: bash setup.sh
+Run the integration cases explicitly on an allocated NVIDIA GPU node with the
+SWEET/CUDA runtime environment activated:
+    export SWEET_CPU_BINARY=/absolute/path/to/CPU-PDE_SWESphere2D
+    export SWEET_GPU_BINARY=/absolute/path/to/CUDA-PDE_SWESphere2D
+    export SWEET_TEST_TOLERANCES='{"phi_pert":{"atol":1e-8,"rtol":1e-10},"vrt":{"atol":1e-14,"rtol":1e-10},"div":{"atol":1e-14,"rtol":1e-10}}'
+    .venv/bin/python -m pytest -m gpu -v
 
-On an NVIDIA GPU node with the SWEET runtime environment activated:
-    export SWEET_CPU_BINARY=/absolute/path/to/CPU_binary
-    export SWEET_GPU_BINARY=/absolute/path/to/CUDA_binary
-    export SWEET_TEST_TOLERANCES='{"phi_pert":{"atol":1e-10,"rtol":1e-10},"vrt":{"atol":1e-10,"rtol":1e-10},"div":{"atol":1e-10,"rtol":1e-10}}'
-    .venv/bin/python -m pytest -v
+The numbers above illustrate the configuration format; they are not validated
+GPU acceptance limits. Choose field-specific tolerances before running based
+on precision, units, magnitudes, and the reference accuracy requirement. The
+harness deliberately provides no default numerical tolerances. Each point must
+satisfy abs(GPU-CPU) <= atol+rtol*abs(CPU).
 
-The tolerances above are syntax examples ONLY, not validated numerical acceptance
-thresholds. Choose atol/rtol for each field's units, magnitude, and precision.
-There are no default numerical tolerances: supplying executable paths without
-tolerances causes an explicit failure. JSON entries must exist for all three
-fields; atol and rtol must be finite, nonnegative numbers.
+Both executables must be real CPU/CUDA builds of the same source revision with
+matching numerical options and dependencies. A different filename alone does
+not prove GPU execution. Verify the backend separately using a profiler.
+Missing/invalid executable paths or tolerance configuration fail explicitly.
+The paths must be absolute, executable, and refer to different files.
 
-Missing executable paths cause tests to skip with a reason. Supplied paths that
-are invalid, relative, or not executable cause a failure. The two paths must not
-resolve to the same file. Different executables do not prove GPU execution;
-verify backend selection separately using a profiler or call tracing.
+Simulation settings
+-------------------
+Benchmark: galewsky
+Method: ERK(ln,order=2)
+Spectral mode counts: 32 x 32 (lmax=mmax=31)
+Physical grid: 96 longitude x 48 latitude points
+Time step: 30 seconds; two steps; final time: 60 seconds
+Output interval: 60 seconds; CSV; filename time scale: 1
+Instability checks: enabled
+OMP_NUM_THREADS=1, OMP_DYNAMIC=FALSE
 
-Configuration: Galewsky, M=32 (lmax=mmax=31), N=96,48, dt=30,
-2 steps, t=60, o=60, CSV output with an explicit filename and time scale of 1,
-ERK(ln,order=2), instability checks enabled, OMP_NUM_THREADS=1.
-The harness uses subprocess.run with shell=False and check=True.
-SWEET_TEST_TIMEOUT sets the timeout in seconds for each executable; the default
-is 120. It must be positive and finite. CUDA_VISIBLE_DEVICES and other SWEET/CUDA
-environment variables are inherited from the parent process.
+The harness inherits CUDA_VISIBLE_DEVICES and other runtime environment
+variables. SWEET_TEST_TIMEOUT sets each process timeout in seconds (default
+120); the value must be positive and finite. Processes use shell=False and
+check=True. Every process writes stdout/stderr to its run.log, whose location
+is included in subprocess failure messages.
 
-Each process writes stdout/stderr to its own run.log. Failure messages include
-the log path. To keep temporary directories in a specific location:
-    .venv/bin/python -m pytest --basetemp=/absolute/path/to/new/test-output
-pytest may clear --basetemp; choose a new directory used only for this test.
-
-Expected output names:
+Output validation
+-----------------
+Expected final fields:
     output_prog_phi_pert_t00000000060.00000000.csv
     output_prog_vrt_t00000000060.00000000.csv
     output_prog_div_t00000000060.00000000.csv
-Time labels are parsed numerically, so zero-padding differences are accepted.
-Exactly one t=60 file must exist for each field. Initial outputs are excluded.
-Missing output or only t=0 output cannot pass.
+Time labels are parsed numerically; zero-padding differences are accepted.
+Each field must have exactly one final-time file. Missing output, duplicate
+final-time files, and output only at t=0 fail validation.
 
-Checks: reject empty/malformed/ragged files and NaN/Inf; require equal longitude,
-latitude, and dimensions (exactly 96 longitude by 48 latitude points);
-check every field point using:
-    abs(GPU-CPU) <= atol+rtol*abs(CPU)
-The parser expects SWEET's whitespace grid CSV format. The first row/column
-contains coordinates, and # comments are skipped. Coordinates are excluded from
-field error calculations. Failure messages report the number of failing points
-and the maximum absolute difference.
+The parser reads SWEET whitespace CSV grids and skips # comments. The first
+row/column contains longitude/latitude coordinates. Coordinates are excluded
+from field error calculations but must match exactly between CPU and GPU.
+Both fields must contain exactly 96 x 48 physical samples. Empty, malformed,
+ragged, or nonfinite data are rejected. Numerical failure messages include
+failing point counts, maximum absolute error, and the configured tolerances.
 
-Validation without an actual GPU
---------------------------------
-The harness was checked using temporary synthetic executables: matching output
-produced three passes, and an injected numerical difference caused failures.
-Empty/malformed/NaN grids, coordinate mismatches, and missing final-time output
-were also rejected. These checks validate only the Python harness; they are not
-evidence of actual SWEET/CUDA numerical correctness or speedup.
+Logs and temporary files
+------------------------
+For a predictable temporary output location:
+    .venv/bin/python -m pytest -m gpu --basetemp=/absolute/path/to/new/test-output
+Use a new directory dedicated to the test; pytest may clear --basetemp.
+For an XML report:
+    .venv/bin/python -m pytest -m gpu --junitxml=reports/gpu-integration.xml
+
+This comparison is a short correctness check. It measures neither kernel
+performance nor speedup and does not establish long-term numerical stability.

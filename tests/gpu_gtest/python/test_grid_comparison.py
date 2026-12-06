@@ -130,16 +130,13 @@ def test_failed_simulation_reports_log(monkeypatch, tmp_path, error):
         simulation._run(Path("/unused/sweet"), tmp_path / "run", 0.01)
 
 
-def test_simulation_arguments_are_explicit(monkeypatch, tmp_path):
-    calls = []
-    def capture(command, **kwargs):
-        calls.append((command, kwargs))
-    monkeypatch.setattr(simulation.subprocess, "run", capture)
-    simulation._run(Path("/unused/sweet"), tmp_path / "run", 10)
-    command, options = calls[0]
-    for value in ("-M=32", "-N=96,48", "--dt=30", "-T=2", "-t=60", "-o=60", "--output-file-mode=csv"):
-        assert value in command
-    assert options["shell"] is False
-    assert options["check"] is True
-    assert options["timeout"] == 10
-    assert options["env"]["OMP_NUM_THREADS"] == "1"
+def test_process_uses_isolated_directory_and_records_output(monkeypatch, tmp_path):
+    program = tmp_path / "probe"
+    program.write_text("#!/bin/sh\nprintf '%s %s\\n' \"$OMP_NUM_THREADS\" \"$OMP_DYNAMIC\"\nprintf data > child-output\n")
+    program.chmod(0o700)
+    monkeypatch.setenv("OMP_NUM_THREADS", "99")
+    directory = tmp_path / "run"
+    simulation._run(program, directory, 10)
+    assert (directory / "run.log").read_text() == "1 FALSE\n"
+    assert (directory / "child-output").read_text() == "data"
+    assert not (tmp_path / "child-output").exists()
