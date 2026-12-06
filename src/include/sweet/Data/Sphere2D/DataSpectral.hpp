@@ -133,6 +133,7 @@ public:
 			const Sphere2D::DataSpectral &i_sph_data		//!< data to be converted to sphere2DDataConfig_nodealiasing
 	);
 
+	
 public:
 	DataSpectral& operator=(
 			Sphere2D::DataSpectral &&i_sph_data

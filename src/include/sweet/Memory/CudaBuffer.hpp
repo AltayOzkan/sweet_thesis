@@ -11,6 +11,7 @@
 /**
  * Owns a contiguous allocation of T elements in CUDA device memory.
  *
+ * 
  * T must be an unqualified, trivially copyable type. Sizes and offsets are
  * measured in elements; CUDA calls receive the corresponding byte count.
  * The allocation contains raw storage: element constructors are not called.
