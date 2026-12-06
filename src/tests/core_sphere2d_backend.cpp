@@ -1,6 +1,5 @@
 /*
  * Regression checks for explicit CPU selection and the compiled default backend.
- * MULE_COMPILE_FILES_AND_DIRS: src/include/sweet/Data/Sphere2D src/include/sweet/Data/Sphere2DComplex
  * MULE_SCONS_OPTIONS: --sphere2d-spectral-space=enable
  */
 #include <sweet/Data/Sphere2D/DataSpectral.hpp>

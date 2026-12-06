@@ -1,0 +1,76 @@
+Test scenario and parameter audit - 6 December 2026
+
+Corrections made
+----------------
+- grad_2_vec has FOUR required arguments, including i_radius. Radius scaling
+  must vary that argument on the same field/Config, not a nonexistent Config radius.
+- An explicit analytical example is documented: phi=cos(lat)*cos(lon),
+  u=-sin(lon)/R, v=-sin(lat)*cos(lon)/R. Angles are in radians.
+- Zero all spectral coefficients before assigning an individual harmonic.
+- setup/setupAutoGridSpace mode arguments are COUNTS; (16,16) gives lmax=mmax=15.
+- Config GPU setup requires nlat divisible by four in the current code.
+- Spatial comparisons concern physical samples, not unused nspat padding.
+- SWEETErrorFatal uses assert/SIGABRT, so use a death test for CPU-build GPU requests.
+- Python now explicitly fixes the grid to -N=96,48, filename template, and
+  output time scale. It checks the expected grid dimensions as well as equality.
+
+Source references (relative to repository root)
+----------------------------------------------
+src/include/sweet/Data/Sphere2D/Operators.hpp: grad_2_vec signature.
+src/include/sweet/Data/Sphere2D/Operators.cpp: explicit 1/i_radius scaling.
+src/include/sweet/Data/Sphere2D/Config.hpp: mode counts, layout, nlat validation.
+src/include/sweet/Data/Sphere2D/DataSpectral.cpp: CPU/GPU overloads and truncation.
+src/include/sweet/Data/Sphere2D/DataGrid.cpp: radian callbacks and CSV format.
+src/include/sweet/Error/Fatal.hpp: fatal error termination behavior.
+src/include/sweet/TimeTree/Shack.hpp: --dt, -t, -T option parsing.
+src/include/sweet/IO/Shack.hpp: -o, CSV mode, filename, and time scale options.
+src/programs/PDE_SWESphere2D/FileOutput.hpp: phi_pert, vrt, div CSV outputs.
+
+CPU numerical probes
+--------------------
+Temporary probes linked the suite's CPU library built from this checkout.
+The 15 C++ skeleton methods remain empty and disabled.
+Config(16,16) auto grid: lmax=mmax=15, nlon=48, nlat=24, nspat=1152.
+Gradient versus analytical field maximum absolute error: 1.05824e-14.
+R versus 2R scaling error: 0.
+Scalar round-trip error: 1.15186e-15.
+Real-to-complex conversion error: 0.
+Truncation error for the representable field: 8.58485e-16.
+Vector round-trip error: 1.03751e-15.
+These are observations for the tested CPU configuration, not universal tolerances.
+
+Simulation smoke check
+----------------------
+The M=32, dt=30, -T=2, -t=60, -o=60 configuration ran with the existing CPU
+PDE_SWESphere2D executable under the local tmp/server-cuda-fix/build/programs.
+All three final fields were present, finite, and 96 x 48. This verifies the
+command/parser/output path on that local CPU build, not a newly rebuilt full
+application from this checkout. The explicit-grid rerun using the final Python harness also completed:
+phi_pert, vrt, and div each had exactly 96 longitude x 48 latitude points,
+all finite, at t=60. Its log is in:
+/private/tmp/sweet-parameter-audit/explicit-grid-output/run.log
+
+The revised harness was also tested with synthetic executables: matching
+96 x 48 output produced three passes; a numerical difference and a wrong
+2 x 2 shape each caused failures. Malformed/empty/nonfinite input was rejected.
+
+Limits
+------
+No actual NVIDIA GPU numerical run or CUDA build has been verified here.
+The two-step case is a smoke test, not a long-time stability/convergence test.
+Example tolerances of 1e-10 are syntax examples, not certified per-field limits.
+CPU/GPU equality alone does not prove GPU execution or mathematical correctness.
+
+Primary library references
+--------------------------
+https://nschaeff.bitbucket.io/shtns/group__sht.html
+https://nschaeff.bitbucket.io/shtns/vsh.html
+https://nschaeff.bitbucket.io/shtns/spat.html
+The online documentation may describe a newer SHTns release; local signatures
+and source code were used for this checkout's parameter audit.
+
+Later implementation status
+----------------------------
+After the probes above, the three operator tests were implemented and passed
+under the CPU preset. The remaining 12 C++ methods are still empty. See
+cpp/test_operators.cpp and VERIFICATION.txt for the implementation and results.

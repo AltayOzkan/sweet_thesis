@@ -1,0 +1,63 @@
+IMPLEMENTED PYTHON CPU/GPU TEST
+
+python/test_short_simulation.py has no empty methods. It runs each CPU/CUDA
+executable once in a separate temporary directory, then produces three test
+results for the phi_pert, vrt, and div fields.
+
+Directory: /Users/altayozkan/Documents/Thesis/sweet_thesis/tests/gpu_gtest
+Initial environment setup: bash setup.sh
+
+On an NVIDIA GPU node with the SWEET runtime environment activated:
+    export SWEET_CPU_BINARY=/absolute/path/to/CPU_binary
+    export SWEET_GPU_BINARY=/absolute/path/to/CUDA_binary
+    export SWEET_TEST_TOLERANCES='{"phi_pert":{"atol":1e-10,"rtol":1e-10},"vrt":{"atol":1e-10,"rtol":1e-10},"div":{"atol":1e-10,"rtol":1e-10}}'
+    .venv/bin/python -m pytest -v
+
+The tolerances above are syntax examples ONLY, not validated numerical acceptance
+thresholds. Choose atol/rtol for each field's units, magnitude, and precision.
+There are no default numerical tolerances: supplying executable paths without
+tolerances causes an explicit failure. JSON entries must exist for all three
+fields; atol and rtol must be finite, nonnegative numbers.
+
+Missing executable paths cause tests to skip with a reason. Supplied paths that
+are invalid, relative, or not executable cause a failure. The two paths must not
+resolve to the same file. Different executables do not prove GPU execution;
+verify backend selection separately using a profiler or call tracing.
+
+Configuration: Galewsky, M=32 (lmax=mmax=31), N=96,48, dt=30,
+2 steps, t=60, o=60, CSV output with an explicit filename and time scale of 1,
+ERK(ln,order=2), instability checks enabled, OMP_NUM_THREADS=1.
+The harness uses subprocess.run with shell=False and check=True.
+SWEET_TEST_TIMEOUT sets the timeout in seconds for each executable; the default
+is 120. It must be positive and finite. CUDA_VISIBLE_DEVICES and other SWEET/CUDA
+environment variables are inherited from the parent process.
+
+Each process writes stdout/stderr to its own run.log. Failure messages include
+the log path. To keep temporary directories in a specific location:
+    .venv/bin/python -m pytest --basetemp=/absolute/path/to/new/test-output
+pytest may clear --basetemp; choose a new directory used only for this test.
+
+Expected output names:
+    output_prog_phi_pert_t00000000060.00000000.csv
+    output_prog_vrt_t00000000060.00000000.csv
+    output_prog_div_t00000000060.00000000.csv
+Time labels are parsed numerically, so zero-padding differences are accepted.
+Exactly one t=60 file must exist for each field. Initial outputs are excluded.
+Missing output or only t=0 output cannot pass.
+
+Checks: reject empty/malformed/ragged files and NaN/Inf; require equal longitude,
+latitude, and dimensions (exactly 96 longitude by 48 latitude points);
+check every field point using:
+    abs(GPU-CPU) <= atol+rtol*abs(CPU)
+The parser expects SWEET's whitespace grid CSV format. The first row/column
+contains coordinates, and # comments are skipped. Coordinates are excluded from
+field error calculations. Failure messages report the number of failing points
+and the maximum absolute difference.
+
+Validation without an actual GPU
+--------------------------------
+The harness was checked using temporary synthetic executables: matching output
+produced three passes, and an injected numerical difference caused failures.
+Empty/malformed/NaN grids, coordinate mismatches, and missing final-time output
+were also rejected. These checks validate only the Python harness; they are not
+evidence of actual SWEET/CUDA numerical correctness or speedup.
