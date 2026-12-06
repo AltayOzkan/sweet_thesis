@@ -1,0 +1,5 @@
+{
+  "phi_pert": {"atol": 1e-8, "rtol": 1e-10},
+  "vrt": {"atol": 1e-14, "rtol": 1e-10},
+  "div": {"atol": 1e-14, "rtol": 1e-10}
+}
