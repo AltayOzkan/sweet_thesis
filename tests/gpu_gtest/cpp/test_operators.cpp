@@ -89,4 +89,51 @@ TEST_F(Operators, GradientScalesWithInverseRadius) {
     EXPECT_GT(maximum_component, 0.1);
 }
 
+TEST_F(Operators, ScalarOverloadsMatchAnalyticalField) {
+    DataGrid expected(&config);
+    FillAnalyticalField(expected);
+    DataSpectral spectral(&config);
+    spectral.spectral_setZero();
+    spectral.loadSphere2DDataGrid(expected, false);
+    DataGrid output;
+    operators.scalar_spectral_2_physical(spectral, output);
+    ASSERT_NO_FATAL_FAILURE(ExpectGridNear(expected, output));
+    ASSERT_NO_FATAL_FAILURE(ExpectGridNear(expected, operators.scalar_spectral_2_physical(spectral)));
+    DataSpectral recovered;
+    operators.scalar_grid_2_spectral(expected, recovered);
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(spectral, recovered));
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(spectral, operators.scalar_grid_2_spectral(expected)));
+}
+
+TEST_F(Operators, SeparateVorticityAndDivergenceRecoverIndependentModes) {
+    DataSpectral vrt(&config), div(&config);
+    vrt.spectral_setZero(); div.spectral_setZero();
+    vrt.spectral_set(2, 1, {0.25, -0.1});
+    div.spectral_set(3, 2, {-0.3, 0.05});
+    DataGrid u(&config), v(&config);
+    operators.vrtdiv_2_uv(vrt, div, u, v);
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(vrt, operators.uv_2_vort(u, v)));
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(div, operators.uv_2_div(u, v)));
+}
+
+TEST_F(Operators, RepeatedCallsOverwritePreviouslyUsedOutputs) {
+    DataGrid field(&config), output(&config, 99.0);
+    FillAnalyticalField(field);
+    DataSpectral spectral(&config), recovered(&config);
+    spectral.spectral_setZero();
+    spectral.loadSphere2DDataGrid(field, false);
+    operators.scalar_spectral_2_physical(spectral, output);
+    ASSERT_NO_FATAL_FAILURE(ExpectGridNear(field, output));
+    DataGrid zero(&config, 0.0);
+    DataSpectral zero_spectral(&config);
+    zero_spectral.spectral_setZero();
+    recovered.spectral_setValue({99.0, 0.0});
+    operators.scalar_spectral_2_physical(zero_spectral, output);
+    ASSERT_NO_FATAL_FAILURE(ExpectGridNear(zero, output));
+    operators.scalar_grid_2_spectral(field, recovered);
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(spectral, recovered));
+    operators.scalar_grid_2_spectral(zero, recovered);
+    ASSERT_NO_FATAL_FAILURE(ExpectSpectralNear(zero_spectral, recovered));
+}
+
 } // namespace

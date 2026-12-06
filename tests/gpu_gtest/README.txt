@@ -70,7 +70,8 @@ For device memory checks:
 
 Coverage
 --------
-C++: 24 GoogleTest instances and one existing regression executable.
+C++: 27 shared GoogleTest instances, one existing regression executable, and
+one CudaBuffer host-contract executable (29 CTest entries).
 
 File                         Checks
 cpp/test_spectral.cpp        Zero/constant fields, low/high harmonics including
@@ -139,9 +140,9 @@ Latest validation: 6 December 2026, macOS Apple Silicon, AppleClang 21,
 CMake 4.4.3, Python 3.15.2, pytest 9.2.0.
 
 Check                                      Result
-CPU CTest                                  24 passed, 1 backend-specific skip
+CPU CTest                                  28 passed, 1 backend-specific skip
 CPU AddressSanitizer/UndefinedBehaviorSanitizer
-                                           24 passed, 1 backend-specific skip
+                                           28 passed, 1 backend-specific skip
 Python local regression checks             29 passed; 3 GPU cases deselected
 Existing MULE build-option tests            4 passed under Python 3.14
 Explicit GPU run without executable paths   Failed as required
@@ -159,3 +160,20 @@ To write machine-readable reports:
     ctest --preset cpu --output-junit reports/cpu.xml
     .venv/bin/python -m pytest --junitxml=reports/python.xml
 Build outputs, virtual environments, caches, and reports are ignored by Git.
+
+Current CudaBuffer integration coverage
+---------------------------------------
+The shared operator tests now exercise both scalar conversion overloads,
+separate uv_2_vort/uv_2_div conversions, and output reuse across nonzero/zero
+fields. These run against the current Sphere2D sources in CPU/CUDA builds.
+CudaBuffer.HostContract is included in the main CTest run and sanitizer build;
+it validates buffer ownership, typed transfers, capacity, bounds, and failure
+rollback using the mock runtime. It does not execute CUDA device operations.
+The CUDA build additionally includes CudaBufferDevice tests for complex-valued
+transfers after reserve/move, partial transfers, and resize preservation on real
+device allocations. Run these on the NVIDIA target:
+    ctest --preset cuda -R 'CudaBufferDevice|Operators'
+    compute-sanitizer --tool memcheck --leak-check full --error-exitcode 1 \
+      ./build/cuda/sphere2d_tests --gtest_filter='CudaBufferDevice.*:Operators.*:Resolutions/Lifecycle.*'
+Latest local CPU and ASan/UBSan runs: 28 passed, 1 CUDA-build-only test skipped.
+Actual CUDA execution remains unverified on this machine.

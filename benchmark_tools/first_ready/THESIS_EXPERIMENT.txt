@@ -1,0 +1,39 @@
+THESIS RESOLUTION SWEEP
+
+Run run_thesis.sh after activating the server MULE/CUDA environment and checking
+that CUDA_PATH and the SHTns/FFTW prefix match the installed libraries.
+Supply a reviewed tolerance JSON and a new output directory as arguments.
+
+All resolutions use the same dt and simulated duration to compare the cost of
+the same temporal workload. M counts spectral modes, not physical grid points.
+
+M       Longitude x latitude grid
+32      96 x 48
+64      192 x 96
+128     384 x 192
+256     768 x 384
+512     1536 x 768
+
+For each resolution and backend: dt=1 s, 1000 steps, 1000 s simulated time,
+2 warmups, 10 measured repetitions. Final-time CPU/GPU accuracy is checked
+before timing, over the same full simulation horizon. These are experimental
+settings, not guarantees of numerical stability or convergence. A failed
+resolution is recorded and later resolutions are attempted. Failed results
+must not be treated as valid measurements. Repeating allocation in every
+transform remains part of the measured implementation.
+
+The earlier M=32 quick run used dt=5 and 100 steps; preserve it as a tooling
+smoke check, and do not merge it with this sweep's timing distributions.
+
+The top-level experiment.txt records parameters; status.csv records completion
+per resolution; M*.console.log preserves console output. Each M*/ contains
+accuracy.csv, performance/results.csv, performance/summary.csv,
+performance/summary.txt, metadata, source hashes and raw run.log files.
+Field CSVs are retained under M*/accuracy/. Performance runs disable field output.
+No automatic plots are generated; the summary CSV files support thesis plots.
+
+Only completed, accuracy-passing resolutions are suitable for interpretation.
+Inspect variance, confirm real GPU execution with a profiler and justify field
+error tolerances before publishing. The example tolerance JSON is not a
+validated acceptance policy. M=1024 is deferred until memory use, stability
+and runtime at M=512 have been inspected.

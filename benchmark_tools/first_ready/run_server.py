@@ -82,6 +82,20 @@ def final_file(directory, field, final_time):
     return matches[0]
 
 
+def resolve_scons():
+    executable = shutil.which('scons')
+    if executable:
+        return [executable]
+    command = [sys.executable, '-m', 'SCons']
+    probe = subprocess.run(command + ['--version'], capture_output=True, text=True, timeout=15)
+    if probe.returncode == 0:
+        return command
+    raise RuntimeError(
+        'SCons is unavailable in PATH and in the active Python environment. '
+        'Install it in a Python 3.11-3.14 virtual environment and select that '
+        'interpreter with PYTHON=/path/to/venv/bin/python when running run.sh.')
+
+
 def declared_binary(source, log):
     names = re.findall(r'Building executable:\s*(\S+)', log.read_text(errors='replace'))
     if names:
@@ -140,13 +154,11 @@ def main():
                    MULE_LOCAL_SOFTWARE_ENV_DIR=str(a.deps.resolve()),
                    PYTHONPATH=str(source/'mule/python')+os.pathsep+os.environ.get('PYTHONPATH', ''),
                    OMP_NUM_THREADS='1', OMP_DYNAMIC='FALSE')
-        scons = shutil.which('scons')
-        if not scons:
-            raise RuntimeError('scons not found; activate the server MULE environment')
+        scons = resolve_scons()
         binaries = {}
         build_commands = []
         for backend, flag in [('cpu', 'disable'), ('gpu', 'enable')]:
-            cmd = [scons, '--program=programs/PDE_SWESphere2D', f'--sphere2d-gpu={flag}',
+            cmd = scons + ['--program=programs/PDE_SWESphere2D', f'--sphere2d-gpu={flag}',
                    '--threading=off', '--rexi-thread-parallel-sum=disable', '--parallel-sdc-par-model=off']
             build_commands.append(cmd)
             print(f'Building {backend}: {source}', flush=True)
@@ -159,7 +171,7 @@ def main():
             if len(matches) != 1:
                 raise RuntimeError(f'Ambiguous {backend} executable: {matches}')
             binaries[backend] = matches[0].resolve()
-            regression_cmd = [scons, '--program=tests/core_sphere2d_backend', f'--sphere2d-gpu={flag}',
+            regression_cmd = scons + ['--program=tests/core_sphere2d_backend', f'--sphere2d-gpu={flag}',
                               '--threading=off', '--rexi-thread-parallel-sum=disable', '--parallel-sdc-par-model=off']
             build_commands.append(regression_cmd)
             run(regression_cmd, source, env, root/f'build-regression-{backend}.log', a.build_timeout)

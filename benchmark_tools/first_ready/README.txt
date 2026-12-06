@@ -133,3 +133,15 @@ validated locally. A short existing-CPU-binary measurement produced trial and
 summary files. The no-Git source-directory workflow is also checked with
 synthetic build/executable fixtures. These checks do not establish actual GPU
 accuracy or performance; run the package on the allocated NVIDIA node.
+
+SCons command not found
+-----------------------
+The runner accepts an installed scons executable or the SCons module available
+through the selected Python interpreter. If neither is installed, create an
+isolated environment on the server after activating MULE:
+    python3 -m venv "$HOME/.venvs/sweet-benchmark"
+    "$HOME/.venvs/sweet-benchmark/bin/python" -m pip install scons
+    export PYTHON="$HOME/.venvs/sweet-benchmark/bin/python"
+Use Python 3.11-3.14 for the current MULE loader. The benchmark scripts need no
+other Python packages. Existing failed output directories must not be reused;
+choose a new --out path when retrying.
