@@ -318,7 +318,7 @@ DataSpectral DataSpectral::spectral_returnWithDifferentModes(
 }
 
 
-//Burası da olur
+// This can work here too.
 /*
  * Setup spectral sphere2D data based on data in physical space
  */
@@ -396,7 +396,7 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 {
 	return getSphere2DDataGrid(SWEET_USE_SPHERE2D_GPU != 0);
 }
-//GPU destekli yapıcaz bunu da 
+// Add GPU support here as well.
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 {
 	if (!i_use_gpu)
@@ -463,7 +463,7 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 }  
 
 
-//Burası da olur
+// This can work here too.
 /*
  * Return the data converted to physical space
  *

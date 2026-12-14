@@ -70,8 +70,9 @@ For device memory checks:
 
 Coverage
 --------
-C++: 27 shared GoogleTest instances, one existing regression executable, and
-one CudaBuffer host-contract executable (29 CTest entries).
+C++: 38 shared GoogleTest instances, one existing regression executable, and
+one CudaBuffer host-contract executable (40 CPU CTest entries). The CUDA build
+adds two CudaBufferDevice cases (42 CTest entries).
 
 File                         Checks
 cpp/test_spectral.cpp        Zero/constant fields, low/high harmonics including
@@ -177,3 +178,49 @@ device allocations. Run these on the NVIDIA target:
       ./build/cuda/sphere2d_tests --gtest_filter='CudaBufferDevice.*:Operators.*:Resolutions/Lifecycle.*'
 Latest local CPU and ASan/UBSan runs: 28 passed, 1 CUDA-build-only test skipped.
 Actual CUDA execution remains unverified on this machine.
+
+Merge regression checks
+------------------------
+cpp/test_merge_regressions.cpp adds 11 CTest cases shared by CPU and CUDA builds:
+- Dense spectra with nonzero coefficients across all degrees/orders at M=16,
+  32 and 128; CPU-reference agreement, round-trip recovery, truncation, and
+  exact preservation of host inputs. Zonal (m=0) coefficients are real.
+- Interleaved scalar and vector transforms with positive, zero, and negative
+  fields, reusing output objects and checking that source fields are preserved.
+- Independent vorticity/divergence components, including zero after nonzero
+  outputs, with harmonics close to the resolution limit.
+- Alternating live M=16 and M=128 configurations, and continued use of an M=32
+  configuration after other configurations have been destroyed.
+
+Before merging, configure, rebuild and run the complete CPU suite and its
+sanitizer variant from tests/gpu_gtest with SWEET_DEPS_DIR set:
+    cmake --preset cpu
+    cmake --build --preset cpu
+    ctest --preset cpu
+    cmake --preset cpu-asan
+    cmake --build --preset cpu-asan
+    ctest --preset cpu-asan
+    .venv/bin/python -m pytest
+
+On the allocated NVIDIA node, configure and rebuild the CUDA suite against
+the same source revision, then run all CUDA cases and the new memory checks:
+    cmake --preset cuda
+    cmake --build --preset cuda
+    ctest --preset cuda
+    compute-sanitizer --tool memcheck --leak-check full --error-exitcode 1 \
+      ./build/cuda/sphere2d_tests \
+      --gtest_filter='MergeConfigurations.*:Resolutions/MergeRegression.*'
+
+The full run_thesis.sh accuracy/timing workflow complements these tests; it
+does not execute the GoogleTest suite. Preserve both sets of results. These
+tests exercise current transform behavior; they do not prove allocation reuse
+or speedup for a future persistent-buffer implementation. Those require
+allocation counters or profiling after that implementation is added.
+
+Merge regression validation: 12 December 2026, macOS Apple Silicon
+CPU CTest: 39 passed, 1 CUDA-build-only test skipped.
+CPU AddressSanitizer/UndefinedBehaviorSanitizer: 39 passed, same skip.
+Python comparison tests: 29 passed, 3 NVIDIA integration cases deselected.
+Benchmark comparison unit tests: 7 passed.
+The builds used the current checkout's production sources and real CPU SHTns.
+No actual CUDA execution or Compute Sanitizer run was performed locally.

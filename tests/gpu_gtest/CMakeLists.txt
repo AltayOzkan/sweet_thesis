@@ -66,7 +66,8 @@ endif()
 
 add_executable(sphere2d_tests
     cpp/test_spectral.cpp cpp/test_operators.cpp
-    cpp/test_backend.cpp cpp/test_lifecycle.cpp cpp/test_cuda_buffer.cpp)
+    cpp/test_backend.cpp cpp/test_lifecycle.cpp cpp/test_cuda_buffer.cpp
+    cpp/test_merge_regressions.cpp)
 target_include_directories(sphere2d_tests PRIVATE support)
 target_link_libraries(sphere2d_tests PRIVATE GTest::gtest_main sweet_test_backend)
 add_executable(sphere2d_existing_regression "${SWEET_SOURCE_DIR}/src/tests/core_sphere2d_backend.cpp")
