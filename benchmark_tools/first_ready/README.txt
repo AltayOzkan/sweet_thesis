@@ -122,6 +122,7 @@ workload with CUDA, NVTX and OS runtime tracing. Inspect the reports under
 <case>/performance/profiles/M<resolution>/<variant>/:
 
   trace.nsys-rep  Full process timeline, including setup and shutdown.
+  trace.qdstrm   Raw capture retained when the target cannot import the report.
   stats.txt       CUDA API, GPU kernel and memory copy summaries.
   command.txt     Exact collection command.
   run.log         SWEET and profiler output.
@@ -131,6 +132,17 @@ cudaMalloc/cudaFree calls, allocation placement on the timeline, CUDA copies,
 synchronization and kernel execution. The summaries aggregate the entire trace,
 including setup and allocations internal to SHTns. The runner uses nsys on PATH
 by default. Use --nsys /absolute/path/to/nsys to select another executable.
+
+If the node has only the Nsight capture component, a completed run with a
+nonempty .qdstrm still counts as a capture. PROFILES_PENDING_IMPORT.txt lists
+the raw files. Use the same Nsight Systems version recorded in nsys-version.txt
+on a machine with the full importer installed, for example:
+
+    nsys import --input-file trace.qdstrm --output-file trace.nsys-rep
+    nsys stats --report cuda_api_sum,cuda_gpu_kern_sum,cuda_gpu_mem_time_sum,cuda_gpu_mem_size_sum trace.nsys-rep
+
+Check storage and quota before a full sweep with raw capture enabled. Keep the
+raw file until the imported report has been verified.
 
 Workflow
 --------

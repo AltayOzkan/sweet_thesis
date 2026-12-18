@@ -275,8 +275,13 @@ def main():
             raise RuntimeError('GPU reference changed during the benchmark')
         if source_manifest(source) != manifest:
             raise RuntimeError('Source files changed during the benchmark; results are not finalized')
-        profile_note = ('Requested Nsight Systems reports collected. Inspect CUDA activity in the reports.\n'
-                        if a.profile_modes else 'GPU execution still requires independent profiler evidence.\n')
+        if any(root.rglob('PROFILES_PENDING_IMPORT.txt')):
+            profile_note = ('Requested Nsight Systems captures collected. Raw files listed in '
+                            'PROFILES_PENDING_IMPORT.txt require offline import before profiler analysis.\n')
+        elif a.profile_modes:
+            profile_note = 'Requested Nsight Systems reports collected. Inspect CUDA activity in the reports.\n'
+        else:
+            profile_note = 'GPU execution still requires independent profiler evidence.\n'
         (root/'COMPLETE.txt').write_text('Accuracy and requested timing trials completed.\n' + profile_note)
         print(f'Completed: {root}')
         for benchmark in a.benchmarks:

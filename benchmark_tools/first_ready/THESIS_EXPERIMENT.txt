@@ -36,7 +36,9 @@ Nsight Systems trace per case, resolution and available GPU variant. That
 is 20 reports with the pre-change GPU executable, or 10 without it. Open
 <case>/performance/profiles/M<resolution>/<variant>/trace.nsys-rep to view
 the full timeline. The adjacent stats.txt contains CUDA API, kernel and
-transfer summaries. Timings and speedup come from performance/summary.csv.
+transfer summaries. If PROFILES_PENDING_IMPORT.txt is present, convert the
+listed raw captures with a matching full Nsight Systems installation before
+analyzing them. Timings and speedup come from performance/summary.csv.
 
 The small M=32 smoke check with dt=5 s and 100 steps used a different
 workload. Keep its results separate from this sweep.

@@ -48,11 +48,16 @@ def profile(nsys, cmd, directory, env, timeout, steps):
     check_completed(log, steps)
     report = prefix.with_suffix('.nsys-rep')
     if not report.is_file() or report.stat().st_size == 0:
+        raw = prefix.with_suffix('.qdstrm')
+        if raw.is_file() and raw.stat().st_size > 0:
+            print(f'Raw Nsight capture saved for offline import: {raw}', flush=True)
+            return raw
         raise RuntimeError(f'Nsight Systems did not create a report: {log}')
     with (directory / 'stats.txt').open('w') as stream:
         subprocess.run([nsys, 'stats', '--report', NSYS_REPORTS, str(report)],
                        env=env, cwd=directory, stdout=stream, stderr=subprocess.STDOUT,
                        timeout=timeout, check=True)
+    return report
 
 
 def write_csv(path, rows):
@@ -258,10 +263,17 @@ def main():
     (root / 'summary.txt').write_text(report)
     print(report + f'Logs: {root}')
     try:
+        if profiles:
+            with (root / 'nsys-version.txt').open('w') as stream:
+                subprocess.run([nsys, '--version'], env=env, stdout=stream,
+                               stderr=subprocess.STDOUT, timeout=30, check=True)
         for m, kind in profiles:
             print(f'Profiling {a.benchmark} M={m} {kind}', flush=True)
-            profile(nsys, command(kind, m), root / 'profiles' / f'M{m}' / kind, env,
-                    a.timeout, a.steps)
+            artifact = profile(nsys, command(kind, m), root / 'profiles' / f'M{m}' / kind,
+                               env, a.timeout, a.steps)
+            if artifact.suffix == '.qdstrm':
+                with (root / 'PROFILES_PENDING_IMPORT.txt').open('a') as stream:
+                    stream.write(str(artifact.relative_to(root)) + '\n')
     except Exception as exc:
         (root / 'FAILED.txt').write_text(f'Profiling failed: {exc}\n')
         raise
