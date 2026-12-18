@@ -32,7 +32,6 @@
 
 #if SWEET_USE_SPHERE2D_GPU
 #include <cuda_runtime.h>
-#include <sweet/Memory/CudaBuffer.hpp>
 // SHTns CUDA declarations are included by Config.hpp.
 #endif
 
@@ -354,9 +353,9 @@ void DataSpectral::loadSphere2DDataGrid(
 
 		Sphere2D::DataGrid tmp(i_sphere2DDataGrid);
 
-		CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
+		auto &d_grid = sphere2DDataConfig->grid_a;
 
-		CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_spectral = sphere2DDataConfig->spectral_a;
 
 		d_grid.upload(tmp.grid_space_data);
 
@@ -374,8 +373,6 @@ void DataSpectral::loadSphere2DDataGrid(
 
 		d_spectral.download(spectral_space_data);
 
-		d_spectral.release();
-		d_grid.release();
 	}
 	catch (const std::exception &error)
 	{
@@ -388,7 +385,6 @@ void DataSpectral::loadSphere2DDataGrid(
 }
 
 
-//Buraya bak buraya eklenir conversion var 
 /*
  * Return the data converted to physical space
  */
@@ -396,7 +392,6 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid()	const
 {
 	return getSphere2DDataGrid(SWEET_USE_SPHERE2D_GPU != 0);
 }
-// Add GPU support here as well.
 Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 {
 	if (!i_use_gpu)
@@ -426,9 +421,9 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 			}
 		};
 
-		CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_spectral = sphere2DDataConfig->spectral_a;
 
-		CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
+		auto &d_grid = sphere2DDataConfig->grid_a;
 
 		d_spectral.upload(tmp.spectral_space_data);
 
@@ -446,8 +441,6 @@ Sphere2D::DataGrid DataSpectral::getSphere2DDataGrid(bool i_use_gpu)	const
 
 		d_grid.download(retval.grid_space_data);
 
-		d_grid.release();
-		d_spectral.release();
 
 		return retval;
 	}
@@ -937,9 +930,9 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	co
 			}
 		};
 
-		CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_spectral = sphere2DDataConfig->spectral_a;
 
-		CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
+		auto &d_grid = sphere2DDataConfig->grid_a;
 
 		d_spectral.upload(spectral_space_data);
 
@@ -969,8 +962,6 @@ const Sphere2D::DataSpectral& DataSpectral::spectral_truncate(bool i_use_gpu)	co
 
 		d_spectral.download(spectral_space_data);
 
-		d_grid.release();
-		d_spectral.release();
 
 		return *this;
 	}

@@ -1,11 +1,22 @@
-THESIS RESOLUTION SWEEP
+THESIS RESOLUTION SWEEP WITH NSIGHT SYSTEMS
 
-Run run_thesis.sh after activating the server MULE/CUDA environment and checking
-that CUDA_PATH and the SHTns/FFTW prefix match the installed libraries.
-Supply a reviewed tolerance JSON and a new output directory as arguments.
+Activate the server MULE/CUDA environment and check that CUDA_PATH, the
+SHTns/FFTW prefix and the allocated GPU match the experiment. Make nsys
+available on PATH or pass --nsys /absolute/path/to/nsys.
 
-All resolutions use the same dt and simulated duration to compare the cost of
-the same temporal workload. M counts spectral modes, not physical grid points.
+    bash benchmark_tools/first_ready/run_thesis.sh \
+      /absolute/path/to/tolerances.json \
+      /absolute/path/to/new-output-directory \
+      --gpu-reference /absolute/path/to/pre-change-gpu
+
+Use a reviewed tolerance JSON. Add --dry-run to inspect the plan. With the
+pre-change GPU executable, the sweep compares CPU, GPU before buffer reuse
+and GPU with buffer reuse. Omitting it compares CPU with the current GPU.
+
+Both Gaussian dome (gaussian_bump_phi_pint) and Galewsky use ERK(ln,order=2),
+dt=1 s, 1000 steps, two warmups and ten measured repetitions per variant.
+The fixed time step and end time make the temporal workload comparable.
+M counts spectral modes per direction.
 
 M       Longitude x latitude grid
 32      96 x 48
@@ -14,26 +25,18 @@ M       Longitude x latitude grid
 256     768 x 384
 512     1536 x 768
 
-For each resolution and backend: dt=1 s, 1000 steps, 1000 s simulated time,
-2 warmups, 10 measured repetitions. Final-time CPU/GPU accuracy is checked
-before timing, over the same full simulation horizon. These are experimental
-settings, not guarantees of numerical stability or convergence. A failed
-resolution is recorded and later resolutions are attempted. Failed results
-must not be treated as valid measurements. Repeating allocation in every
-transform remains part of the measured implementation.
+The runner builds the applications and regression tests once. For each
+case, it verifies the final fields at all five resolutions before timing
+that case. An accuracy or run failure stops the sweep and leaves FAILED.txt
+and the available logs. COMPLETE.txt indicates that all requested runs
+finished. Inspect the failed configuration before changing dt or tolerances.
 
-The earlier M=32 quick run used dt=5 and 100 steps; preserve it as a tooling
-smoke check, and do not merge it with this sweep's timing distributions.
+After the unprofiled measurements, the runner collects one additional
+Nsight Systems trace per case, resolution and available GPU variant. That
+is 20 reports with the pre-change GPU executable, or 10 without it. Open
+<case>/performance/profiles/M<resolution>/<variant>/trace.nsys-rep to view
+the full timeline. The adjacent stats.txt contains CUDA API, kernel and
+transfer summaries. Timings and speedup come from performance/summary.csv.
 
-The top-level experiment.txt records parameters; status.csv records completion
-per resolution; M*.console.log preserves console output. Each M*/ contains
-accuracy.csv, performance/results.csv, performance/summary.csv,
-performance/summary.txt, metadata, source hashes and raw run.log files.
-Field CSVs are retained under M*/accuracy/. Performance runs disable field output.
-No automatic plots are generated; the summary CSV files support thesis plots.
-
-Only completed, accuracy-passing resolutions are suitable for interpretation.
-Inspect variance, confirm real GPU execution with a profiler and justify field
-error tolerances before publishing. The example tolerance JSON is not a
-validated acceptance policy. M=1024 is deferred until memory use, stability
-and runtime at M=512 have been inspected.
+The small M=32 smoke check with dt=5 s and 100 steps used a different
+workload. Keep its results separate from this sweep.

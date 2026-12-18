@@ -3,6 +3,7 @@
 import argparse
 import csv
 import hashlib
+from itertools import combinations, permutations
 import json
 import math
 import os
@@ -10,9 +11,48 @@ from pathlib import Path
 import platform
 import re
 import shlex
+import shutil
 import statistics
 import subprocess
 import time
+
+BENCHMARKS = ('galewsky', 'gaussian_bump_phi_pint', 'gaussian_bump')
+DEFAULT_METHOD = 'ERK(ln,order=2)'
+NSYS_REPORTS = 'cuda_api_sum,cuda_gpu_kern_sum,cuda_gpu_mem_time_sum,cuda_gpu_mem_size_sum'
+
+
+def simulation_command(binary, benchmark, method, modes, dt, steps, checks):
+    return [str(binary), f'--benchmark-name={benchmark}', f'--timestepping-method={method}',
+            f'-M={modes}', f'-N={3*modes},{3*modes//2}', f'--dt={dt:.17g}',
+            f'-T={steps}', f'-t={steps*dt:.17g}', f'--instability-checks={checks}']
+
+
+def check_completed(log, steps):
+    output = log.read_text(errors='replace')
+    count = re.search(r'\[MULE\] shackTimestepControl[.]currentTimestepNr:\s*(\d+)', output)
+    if 'TIMESTEPPING FINISHED' not in output or not count or int(count[1]) != steps:
+        raise RuntimeError(f'Simulation did not complete {steps} steps: {log}')
+    return output
+
+
+def profile(nsys, cmd, directory, env, timeout, steps):
+    directory.mkdir(parents=True)
+    prefix = directory / 'trace'
+    capture = [nsys, 'profile', '--trace=cuda,nvtx,osrt', '--sample=none',
+               '--cpuctxsw=none', '--output', str(prefix), *cmd]
+    (directory / 'command.txt').write_text(shlex.join(capture) + '\n')
+    log = directory / 'run.log'
+    with log.open('w') as stream:
+        subprocess.run(capture, env=env, cwd=directory, stdout=stream,
+                       stderr=subprocess.STDOUT, timeout=timeout, check=True)
+    check_completed(log, steps)
+    report = prefix.with_suffix('.nsys-rep')
+    if not report.is_file() or report.stat().st_size == 0:
+        raise RuntimeError(f'Nsight Systems did not create a report: {log}')
+    with (directory / 'stats.txt').open('w') as stream:
+        subprocess.run([nsys, 'stats', '--report', NSYS_REPORTS, str(report)],
+                       env=env, cwd=directory, stdout=stream, stderr=subprocess.STDOUT,
+                       timeout=timeout, check=True)
 
 
 def write_csv(path, rows):
@@ -33,6 +73,13 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--cpu', required=True, type=Path)
     p.add_argument('--gpu', type=Path, help='Omit for CPU-only measurements')
+    p.add_argument('--gpu-reuse', type=Path,
+                   help='GPU with persistent buffers; --gpu must be the pre-change reference')
+    p.add_argument('--benchmark', choices=BENCHMARKS, default='galewsky')
+    p.add_argument('--method', default=DEFAULT_METHOD)
+    p.add_argument('--profile-modes', nargs='+', type=int, default=[],
+                   help='Collect separate Nsight Systems reports for these timed GPU resolutions')
+    p.add_argument('--nsys', default='nsys', help='Nsight Systems CLI executable or path')
     p.add_argument('--modes', nargs='+', type=int, default=[32, 64, 128])
     p.add_argument('--steps', type=int, default=300)
     p.add_argument('--dt', type=float, default=5)
@@ -53,12 +100,27 @@ def main():
         p.error('Mode counts must be multiples of eight and >= 8')
     if len(set(a.modes)) != len(a.modes):
         p.error('Duplicate modes are not allowed')
+    if len(set(a.profile_modes)) != len(a.profile_modes) or not set(a.profile_modes) <= set(a.modes):
+        p.error('--profile-modes must be a unique subset of --modes')
+    if a.profile_modes and not a.gpu:
+        p.error('--profile-modes requires a GPU executable')
+    nsys = None
     binaries = {'cpu': a.cpu.resolve()}
     if a.gpu:
         binaries['gpu'] = a.gpu.resolve()
-        if binaries['cpu'] == binaries['gpu'] or (binaries['cpu'].exists() and binaries['gpu'].exists() and binaries['cpu'].samefile(binaries['gpu'])):
-            p.error('CPU and GPU must be different executables')
+    if a.gpu_reuse:
+        if not a.gpu:
+            p.error('--gpu-reuse requires --gpu (the GPU reference)')
+        binaries['gpu_reuse'] = a.gpu_reuse.resolve()
+    for left, right in combinations(binaries.values(), 2):
+        if left == right or (left.exists() and right.exists() and left.samefile(right)):
+            p.error('Each measured variant must be a different executable')
     if not a.dry_run:
+        if a.profile_modes:
+            path = shutil.which(a.nsys)
+            if not path:
+                p.error(f'Nsight Systems executable not found: {a.nsys}')
+            nsys = str(Path(path).resolve())
         for binary in binaries.values():
             if not binary.is_file() or not os.access(binary, os.X_OK):
                 p.error(f'Executable not found: {binary}')
@@ -83,22 +145,26 @@ def main():
     (root / 'metadata.json').write_text(json.dumps(metadata, indent=2, default=str) + '\n')
 
     def command(kind, m):
-        return [str(binaries[kind]), '--benchmark-name=galewsky',
-                '--timestepping-method=ERK(ln,order=2)', f'-M={m}',
-                f'-N={3*m},{3*m//2}', f'--dt={a.dt:.17g}', f'-T={a.steps}', f'-t={a.steps * a.dt:.17g}', '-o=-1',
-                '--output-file-name=-', '-v=0', f'--instability-checks={a.checks}']
+        return simulation_command(binaries[kind], a.benchmark, a.method, m, a.dt, a.steps,
+                                  a.checks) + ['-o=-1', '--output-file-name=-', '-v=0']
 
+    orders = list(permutations(binaries))
     plan = []
     for m in a.modes:
         for phase, count in [('warmup', a.warmups), ('measured', a.repeats)]:
             for trial in range(1, count + 1):
-                order = list(binaries) if trial % 2 else list(reversed(binaries))
+                order = orders[(trial - 1) % len(orders)]
                 for kind in order:
-                    plan.append({'backend': kind, 'modes': m, 'phase': phase, 'trial': trial,
+                    plan.append({'benchmark': a.benchmark, 'method': a.method,
+                                 'backend': kind, 'modes': m, 'phase': phase, 'trial': trial,
                                  'steps': a.steps, 'dt_s': a.dt, 'simulated_s': a.steps * a.dt,
                                  'threads': a.threads, 'checks': a.checks,
                                  'command': shlex.join(command(kind, m))})
     write_csv(root / 'plan.csv', plan)
+    profiles = [(m, kind) for m in a.profile_modes for kind in binaries if kind != 'cpu']
+    write_csv(root / 'profile-plan.csv', [{'benchmark': a.benchmark, 'method': a.method,
+                  'modes': m, 'backend': kind, 'command': shlex.join(command(kind, m))}
+                  for m, kind in profiles])
     if a.dry_run:
         print(f'Plan only; no measurements: {root}')
         return
@@ -116,9 +182,9 @@ def main():
             result = subprocess.run(cmd, cwd=directory, env=env, stdout=log,
                                     stderr=subprocess.STDOUT, timeout=a.timeout)
         wall = time.perf_counter() - start
-        output = (directory / 'run.log').read_text(errors='replace')
-        if result.returncode or 'TIMESTEPPING FINISHED' not in output:
+        if result.returncode:
             raise RuntimeError(f'Run failed; inspect {directory / "run.log"}')
+        output = check_completed(directory / 'run.log', a.steps)
 
         def metric(name):
             match = re.search(r'simulation_benchmark_timings\.' + re.escape(name)
@@ -130,15 +196,13 @@ def main():
                 raise RuntimeError(f'Invalid timer {name}')
             return value
 
-        count = re.search(r'\[MULE\] shackTimestepControl.currentTimestepNr:\s*(\d+)', output)
-        if not count or int(count.group(1)) != a.steps:
-            raise RuntimeError(f'Unexpected completed step count: {directory / "run.log"}')
         seconds = metric('main_timestepping')
         if seconds <= 0:
             raise RuntimeError('Timer resolution insufficient; increase --steps')
         return {k: v for k, v in item.items() if k != 'command'} | {
             'setup_s': metric('main_setup'), 'timestepping_s': seconds,
             'ms_per_step': seconds * 1000 / a.steps, 'steps_per_s': a.steps / seconds,
+            'dof_iterations_per_s': m*m*a.steps / seconds,
             'wall_s': wall}
 
     try:
@@ -154,12 +218,13 @@ def main():
 
     summary = []
     for m in a.modes:
-        entry = {'modes': m, 'steps': a.steps, 'dt_s': a.dt, 'repeats': a.repeats}
+        entry = {'benchmark': a.benchmark, 'method': a.method, 'modes': m, 'steps': a.steps,
+                 'dt_s': a.dt, 'repeats': a.repeats}
         medians = {}
         for kind in binaries:
             samples = [r for r in rows if r['phase'] == 'measured'
                        and r['modes'] == m and r['backend'] == kind]
-            for metric in ('setup_s', 'timestepping_s', 'ms_per_step', 'wall_s'):
+            for metric in ('setup_s', 'timestepping_s', 'ms_per_step', 'wall_s', 'dof_iterations_per_s'):
                 values = [r[metric] for r in samples]
                 medians[kind, metric] = statistics.median(values)
                 entry[f'{kind}_{metric}_median'] = statistics.median(values)
@@ -169,17 +234,37 @@ def main():
         for metric in ('timestepping_s', 'wall_s'):
             entry[f'speedup_{metric}'] = (medians['cpu', metric] / medians['gpu', metric]
                                          if 'gpu' in binaries else '')
+            if 'gpu_reuse' in binaries:
+                for reference in ('cpu', 'gpu'):
+                    entry[f'speedup_{reference}_over_gpu_reuse_{metric}'] = (
+                        medians[reference, metric] / medians['gpu_reuse', metric])
         summary.append(entry)
     write_csv(root / 'summary.csv', summary)
     lines = ['M | CPU median ms/step | GPU median ms/step | CPU/GPU stepping | CPU/GPU wall']
+    if 'gpu_reuse' in binaries:
+        lines[0] += (' | GPU reuse median ms/step | CPU/GPU reuse stepping | CPU/GPU reuse wall'
+                     ' | GPU/GPU reuse stepping | GPU/GPU reuse wall')
     for r in summary:
         gpu = f'{r["gpu_ms_per_step_median"]:.6f}' if 'gpu' in binaries else 'N/A'
         speed = f'{r["speedup_timestepping_s"]:.3f}' if 'gpu' in binaries else 'N/A'
         wall = f'{r["speedup_wall_s"]:.3f}' if 'gpu' in binaries else 'N/A'
         lines.append(f'{r["modes"]} | {r["cpu_ms_per_step_median"]:.6f} | {gpu} | {speed} | {wall}')
+        if 'gpu_reuse' in binaries:
+            lines[-1] += f' | {r["gpu_reuse_ms_per_step_median"]:.6f}'
+            for reference in ('cpu', 'gpu'):
+                for metric in ('timestepping_s', 'wall_s'):
+                    lines[-1] += f' | {r[f"speedup_{reference}_over_gpu_reuse_{metric}"]:.3f}'
     report = '\n'.join(lines) + '\n'
     (root / 'summary.txt').write_text(report)
     print(report + f'Logs: {root}')
+    try:
+        for m, kind in profiles:
+            print(f'Profiling {a.benchmark} M={m} {kind}', flush=True)
+            profile(nsys, command(kind, m), root / 'profiles' / f'M{m}' / kind, env,
+                    a.timeout, a.steps)
+    except Exception as exc:
+        (root / 'FAILED.txt').write_text(f'Profiling failed: {exc}\n')
+        raise
 
 
 if __name__ == '__main__':

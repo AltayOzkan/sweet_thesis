@@ -44,8 +44,11 @@ list has been updated, use the rebuilt output rather than an existing binary.
 - A single SHTns GPU plan is not used for concurrent transforms. Threading,
   parallel REXI summation, and parallel SDC transform options are therefore
   rejected in GPU mode.
-- The rest of the computation runs on the CPU. Each GPU transform uses temporary
-  memory, H2D/D2H copies, and synchronization; speedup must be measured separately.
+- Each Sphere2D config owns two grid and two spectral CUDA scratch buffers.
+  Transforms using that plan reuse the buffers; clearing or replacing the plan
+  frees them. Release fields referencing the old grid before reconfiguring.
+- The rest of the computation runs on the CPU. H2D/D2H copies and synchronization
+  remain at the transform boundaries; speedup must be measured separately.
 
 ## Correctness checks
 
@@ -65,7 +68,9 @@ scons --program=tests/core_sphere2d_backend \
 Run the generated `build/tests/core_sphere2d_backend_COMP...` binaries.
 Successful output begins with `PASS:`. The test compares explicit CPU and
 default-backend results, complex grid conversion, truncation, and scalar/vector
-round-trip results. In the GPU test, the default path uses real cu_* transforms.
+round-trip results. It alternates scalar and vector operations on the same plan
+and repeats the checks with a different resolution. In the GPU test, the default
+path uses real cu_* transforms.
 
 For a short simulation, run the rebuilt `_spgpu` binary from a separate working
 directory with these parameters:

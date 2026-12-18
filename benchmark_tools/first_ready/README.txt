@@ -27,6 +27,20 @@ Before running:
 Set CUDA_VISIBLE_DEVICES according to the allocation if the scheduler does not
 already set it. Do not put CUDA driver stub directories in LD_LIBRARY_PATH.
 
+HomeOne launcher
+----------------
+On x-wing0 with an allocated GPU, run from the updated SWEET checkout:
+
+    bash benchmark_tools/first_ready/run_homeone.sh /path/to/reviewed-tolerances.json
+
+The launcher uses the activated MULE platform, or activates default_gcc itself.
+It builds the pre-buffer-reuse GPU executable from commit 32d0c71, runs the
+M=32 pilot for both cases and then starts the full profiled sweep if the pilot
+passes. Set OLD_GPU to reuse an existing reference executable, or NSYS to use
+a specific profiler executable. With no tolerance argument the launcher uses
+the example policy and reports that choice. Supply reviewed values for the
+thesis experiment. A second argument overrides the new results directory.
+
 Quick validation run (from repository root)
 ------------------------------------------
 Review and copy the tolerance policy first:
@@ -53,9 +67,70 @@ MULE_LOCAL_SOFTWARE_ENV_DIR. --timeout limits each simulation (default 1800 s);
 --build-timeout limits each build (default 3600 s). --source selects the current
 SWEET source directory. The runner resolves paths before changing cwd.
 
+To isolate the effect of persistent buffers, save a GPU executable built from
+the pre-change revision outside the current source's build/ directory, using the
+same toolchain, dependencies and flags. Add --gpu-reference /path/to/old-gpu to
+the full experiment above. Both GPU variants must pass the same field comparison
+against CPU before timing. The old GPU is labeled gpu and the current GPU is
+labeled gpu_reuse. Use speedup_gpu_over_gpu_reuse_* to report the buffer effect.
+
 Plan without building or running a GPU job:
     bash benchmark_tools/first_ready/run.sh \
       --out /absolute/path/to/results/first-ready-plan --dry-run
+
+Gaussian dome, Galewsky and Nsight Systems
+-----------------------------------------
+Hamon, Schreiber and Minion (arXiv:1904.05988v3, sections 6.1 and 6.3)
+motivate the Gaussian dome and Galewsky cases. The Gaussian dome uses SWEET's
+gaussian_bump_phi_pint preset. The control experiment uses serial ERK(ln,order=2)
+and the same grid, time step and end time for all variants within a case. This
+experiment adapts the initial conditions for backend comparison. The PFASST
+integrator, paper simulation horizons and diffusion settings belong to a separate
+reproduction experiment.
+
+Start on the allocated NVIDIA node with the activated MULE and CUDA environment:
+
+    bash benchmark_tools/first_ready/run.sh \
+      --benchmarks gaussian_bump_phi_pint galewsky \
+      --gpu-reference /absolute/path/to/old-gpu \
+      --tolerances /absolute/path/to/tolerances.json \
+      --modes 32 --dt 1 --steps 100 --warmups 1 --repeats 3 \
+      --profile-modes 32 --out /absolute/path/to/results/profile-pilot
+
+Use a fresh output directory and append --dry-run to inspect the plan locally.
+For the full five-resolution experiment, run:
+
+    bash benchmark_tools/first_ready/run_thesis.sh \
+      /absolute/path/to/tolerances.json \
+      /absolute/path/to/results/profile-sweep \
+      --gpu-reference /absolute/path/to/old-gpu
+
+The launcher measures and profiles M=32, 64, 128, 256 and 512 for both
+cases, with one capture per GPU variant and resolution. A failed accuracy
+check stops the experiment. See THESIS_EXPERIMENT.txt for the workload.
+In the configurable runner, --method applies the same time integrator to
+every run, and omitting --profile-modes runs only validation and timing.
+
+The runner builds the binaries once and gives each case its own output directory
+when multiple benchmarks are requested. Each case checks phi_pert, vrt and div
+at the final time against CPU. Following the SWEET paper (GMD 19, 11563, 2026,
+section 6.1), performance CSVs include DOF-iterations/s, calculated as
+M^2 * completed_steps / time spent in the main time-stepping loop.
+
+For each selected GPU variant and resolution, the profiler reruns the same
+workload with CUDA, NVTX and OS runtime tracing. Inspect the reports under
+<case>/performance/profiles/M<resolution>/<variant>/:
+
+  trace.nsys-rep  Full process timeline, including setup and shutdown.
+  stats.txt       CUDA API, GPU kernel and memory copy summaries.
+  command.txt     Exact collection command.
+  run.log         SWEET and profiler output.
+
+Use the unprofiled performance/summary.csv for speedup. In the profiler, compare
+cudaMalloc/cudaFree calls, allocation placement on the timeline, CUDA copies,
+synchronization and kernel execution. The summaries aggregate the entire trace,
+including setup and allocations internal to SHTns. The runner uses nsys on PATH
+by default. Use --nsys /absolute/path/to/nsys to select another executable.
 
 Workflow
 --------
@@ -67,8 +142,8 @@ Workflow
    missing/duplicate output, incorrect step counts, nonfinite values, mismatched
    grids and any point outside atol+rtol*abs(CPU). Accuracy failure stops timing.
 4. Disable field output and run independent warmup processes, then measured
-   repetitions. Alternate CPU/GPU order between repetitions. Use one thread,
-   identical settings and the same server for both backends.
+   repetitions. Cycle through run orders between repetitions. Use one thread,
+   identical settings and the same server for all variants.
 5. Save trial data, timing distributions and CPU/GPU speedups.
 
 Mode counts must be multiples of eight and >=8. A count M corresponds to
@@ -87,9 +162,9 @@ regression-cpu/gpu.log        Regression execution logs.
 build-commands.json          Exact build commands.
 build-environment.json        Relevant compiler, CUDA and MULE environment values.
 *-info.txt                   Compiler, CUDA, GPU, CPU and operating system details.
-accuracy/M*/cpu|gpu/          Raw field output, commands and run.log files.
-accuracy.csv                 Per-resolution/per-field errors and pass/fail results.
-performance/metadata.json     System information and SHA-256 of both executables.
+accuracy/M*/cpu|gpu|gpu_reuse/ Raw field output, commands and run.log files.
+accuracy.csv                 Errors and pass/fail results per resolution, field and GPU variant.
+performance/metadata.json     System information and SHA-256 of measured executables.
 performance/plan.csv          Ordered execution plan including warmups.
 performance/trials.csv        All completed trials, including warmups.
 performance/results.csv      Measured trials only.

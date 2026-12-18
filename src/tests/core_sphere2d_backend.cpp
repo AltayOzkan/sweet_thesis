@@ -24,11 +24,7 @@ static void same_spectral(const DataSpectral &a, const DataSpectral &b) {
         require(std::abs(a.spectral_space_data[i]-b.spectral_space_data[i])<1e-9,
                 "Spectral round-trip mismatch");
 }
-int main() {
-    Config cfg;
-    int nx=0, ny=0;
-    require(cfg.setupAutoGridSpace(16,16,&nx,&ny,
-            sweet::Tools::TransformationPlans::QUICK,0,1), "Config setup failed");
+static void check_transforms(Config &cfg) {
     DataGrid grid(&cfg,2.0);
     DataSpectral from_cpu(&cfg);
     from_cpu.spectral_setZero();
@@ -74,5 +70,33 @@ int main() {
     DataSpectral vrt_back(&cfg),div_back(&cfg);
     ops.uv_2_vrtdiv(u,v,vrt_back,div_back);
     same_spectral(vrt,vrt_back); same_spectral(div,div_back);
-    std::cout << "PASS: explicit CPU, default backend, complex conversion, truncation, scalar and vector round-trips\n";
+
+    // Alternate vector and scalar calls on the same plan with fresh inputs.
+    const DataSpectral original(from_cpu);
+    for (double scale : {-2.0, 0.5}) {
+        const DataSpectral scaled_vrt = vrt * scale;
+        const DataSpectral scaled_div = div * scale;
+        ops.vrtdiv_2_uv(scaled_vrt,scaled_div,u,v);
+        same_grid(cpu,from_cpu.toGrid());
+        ops.uv_2_vrtdiv(u,v,vrt_back,div_back);
+        same_spectral(scaled_vrt,vrt_back);
+        same_spectral(scaled_div,div_back);
+        same_spectral(original,from_cpu);
+    }
+}
+
+int main() {
+    Config cfg;
+    for (int modes : {16, 32}) {
+        int nx=0, ny=0;
+        require(cfg.setupAutoGridSpace(modes,modes,&nx,&ny,
+                sweet::Tools::TransformationPlans::QUICK,0,1), "Config setup failed");
+        check_transforms(cfg);
+#if !SWEET_USE_SPHERE2D_GPU
+        cfg.clear();
+#endif
+    }
+    cfg.clear();
+    cfg.clear();
+    std::cout << "PASS: CPU/default transforms, scalar/vector buffer reuse and plan reconfiguration\n";
 }

@@ -8,7 +8,6 @@
 
 #if SWEET_USE_SPHERE2D_GPU
 #include <cuda_runtime.h>
-#include <sweet/Memory/CudaBuffer.hpp>
 // SHTns CUDA declarations are included by Config.hpp.
 #endif
 
@@ -195,13 +194,13 @@ void Operators::grad_2_vec(
 			}
 		};
 
-		CudaBuffer<cplx> d_psi(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_psi = sphere2DDataConfig->spectral_a;
 
-		CudaBuffer<cplx> d_phi(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_phi = sphere2DDataConfig->spectral_b;
 
-		CudaBuffer<double> d_u(sphere2DDataConfig->grid_number_elements);
+		auto &d_u = sphere2DDataConfig->grid_a;
 
-		CudaBuffer<double> d_v(sphere2DDataConfig->grid_number_elements);
+		auto &d_v = sphere2DDataConfig->grid_b;
 
 		d_psi.upload(psi.spectral_space_data);
 
@@ -225,10 +224,6 @@ void Operators::grad_2_vec(
 
 		d_v.download(o_v.grid_space_data);
 
-		d_v.release();
-		d_u.release();
-		d_phi.release();
-		d_psi.release();
 
 		o_u *= ir;
 		o_v *= ir;
@@ -286,13 +281,13 @@ void Operators::vrtdiv_2_uv(
 				SWEETErrorFatal(std::string(operation)+": "+cudaGetErrorString(error));
 		};
 
-		CudaBuffer<cplx> d_psi(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_psi = sphere2DDataConfig->spectral_a;
 
-		CudaBuffer<cplx> d_phi(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_phi = sphere2DDataConfig->spectral_b;
 
-		CudaBuffer<double> d_u(sphere2DDataConfig->grid_number_elements);
+		auto &d_u = sphere2DDataConfig->grid_a;
 
-		CudaBuffer<double> d_v(sphere2DDataConfig->grid_number_elements);
+		auto &d_v = sphere2DDataConfig->grid_b;
 
 		d_psi.upload(psi.spectral_space_data);
 
@@ -316,10 +311,6 @@ void Operators::vrtdiv_2_uv(
 
 		d_v.download(o_v.grid_space_data);
 
-		d_v.release();
-		d_u.release();
-		d_phi.release();
-		d_psi.release();
 
 			return;
 	}
@@ -349,9 +340,9 @@ void Operators::scalar_spectral_2_physical(
 	#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-		CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_spectral = sphere2DDataConfig->spectral_a;
 
-		CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
+		auto &d_grid = sphere2DDataConfig->grid_a;
 
 		d_spectral.upload(i_spectral.spectral_space_data);
 
@@ -368,8 +359,6 @@ void Operators::scalar_spectral_2_physical(
 
 		d_grid.download(o_physical.grid_space_data);
 
-		d_grid.release();
-		d_spectral.release();
 		return;
 	}
 	catch (const std::exception &error)
@@ -395,8 +384,8 @@ Sphere2D::DataGrid Operators::scalar_spectral_2_physical(
 #if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-		CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
-		CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
+		auto &d_spectral = sphere2DDataConfig->spectral_a;
+		auto &d_grid = sphere2DDataConfig->grid_a;
 		d_spectral.upload(i_spectral.spectral_space_data);
 
 		cu_SH_to_spat(sphere2DDataConfig->shtns, d_spectral.getData(), d_grid.getData(), sphere2DDataConfig->spectral_modes_n_max);
@@ -405,8 +394,6 @@ Sphere2D::DataGrid Operators::scalar_spectral_2_physical(
 			SWEETErrorFatal(std::string("cu_SH_to_spat: ")+cudaGetErrorString(error));
 		d_grid.download(retdata.grid_space_data);
 
-		d_grid.release();
-		d_spectral.release();
 		return retdata;
 	}
 	catch (const std::exception &error)
@@ -435,8 +422,8 @@ void Operators::scalar_grid_2_spectral(
 	#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-			CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
-			CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+			auto &d_grid = sphere2DDataConfig->grid_a;
+			auto &d_spectral = sphere2DDataConfig->spectral_a;
 			d_grid.upload(i_physical.grid_space_data);
 
 			cu_spat_to_SH(
@@ -451,8 +438,6 @@ void Operators::scalar_grid_2_spectral(
 				SWEETErrorFatal(std::string("cu_spat_to_SH: ")+cudaGetErrorString(error));
 			d_spectral.download(o_spectral.spectral_space_data);
 
-			d_spectral.release();
-			d_grid.release();
 		return;
 	}
 	catch (const std::exception &error)
@@ -477,8 +462,8 @@ DataSpectral Operators::scalar_grid_2_spectral(
 	#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-			CudaBuffer<double> d_grid(sphere2DDataConfig->grid_number_elements);
-			CudaBuffer<cplx> d_spectral(sphere2DDataConfig->spectral_array_data_number_of_elements);
+			auto &d_grid = sphere2DDataConfig->grid_a;
+			auto &d_spectral = sphere2DDataConfig->spectral_a;
 			d_grid.upload(i_physical.grid_space_data);
 
 			cu_spat_to_SH(
@@ -493,8 +478,6 @@ DataSpectral Operators::scalar_grid_2_spectral(
 				SWEETErrorFatal(std::string("cu_spat_to_SH: ")+cudaGetErrorString(error));
 			d_spectral.download(retdata.spectral_space_data);
 
-			d_spectral.release();
-			d_grid.release();
 		return retdata; 
 	}
 	catch (const std::exception &error)
@@ -532,10 +515,10 @@ DataSpectral Operators::uv_2_vort(
 	#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-		CudaBuffer<double> d_u(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<double> d_v(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<cplx> d_vort(sphere2DDataConfig->spectral_array_data_number_of_elements);
-		CudaBuffer<cplx> d_tmp(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_u = sphere2DDataConfig->grid_a;
+		auto &d_v = sphere2DDataConfig->grid_b;
+		auto &d_vort = sphere2DDataConfig->spectral_a;
+		auto &d_tmp = sphere2DDataConfig->spectral_b;
 
 		d_u.upload(i_u.grid_space_data);
 		d_v.upload(i_v.grid_space_data);
@@ -551,10 +534,6 @@ DataSpectral Operators::uv_2_vort(
 		d_vort.download(vort.spectral_space_data);
 		d_tmp.download(tmp.spectral_space_data);
 
-		d_tmp.release();
-		d_vort.release();
-		d_v.release();
-		d_u.release();
 
 		return laplace(vort)*r;
 	}
@@ -609,10 +588,10 @@ DataSpectral Operators::uv_2_div(
 		#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-		CudaBuffer<double> d_u(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<double> d_v(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<cplx> d_tmp(sphere2DDataConfig->spectral_array_data_number_of_elements);
-		CudaBuffer<cplx> d_div(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_u = sphere2DDataConfig->grid_a;
+		auto &d_v = sphere2DDataConfig->grid_b;
+		auto &d_tmp = sphere2DDataConfig->spectral_a;
+		auto &d_div = sphere2DDataConfig->spectral_b;
 
 		d_u.upload(i_u.grid_space_data);
 		d_v.upload(i_v.grid_space_data);
@@ -628,10 +607,6 @@ DataSpectral Operators::uv_2_div(
 		d_div.download(div.spectral_space_data);
 		d_tmp.download(tmp.spectral_space_data);
 
-		d_div.release();
-		d_tmp.release();
-		d_v.release();
-		d_u.release();
 
 		return laplace(div)*r;
 	}
@@ -674,10 +649,10 @@ void Operators::uv_2_vrtdiv(
 	#if SWEET_USE_SPHERE2D_GPU
 	try
 	{
-		CudaBuffer<double> d_u(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<double> d_v(sphere2DDataConfig->grid_number_elements);
-		CudaBuffer<cplx> d_vrt(sphere2DDataConfig->spectral_array_data_number_of_elements);
-		CudaBuffer<cplx> d_div(sphere2DDataConfig->spectral_array_data_number_of_elements);
+		auto &d_u = sphere2DDataConfig->grid_a;
+		auto &d_v = sphere2DDataConfig->grid_b;
+		auto &d_vrt = sphere2DDataConfig->spectral_a;
+		auto &d_div = sphere2DDataConfig->spectral_b;
 
 		d_u.upload(i_u.grid_space_data);
 		d_v.upload(i_v.grid_space_data);
@@ -693,10 +668,6 @@ void Operators::uv_2_vrtdiv(
 		d_vrt.download(o_vrt.spectral_space_data);
 		d_div.download(o_div.spectral_space_data);
 
-		d_div.release();
-		d_vrt.release();
-		d_v.release();
-		d_u.release();
 
 		o_vrt = laplace(o_vrt)*r;
 		o_div = laplace(o_div)*r;

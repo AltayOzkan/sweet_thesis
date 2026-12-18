@@ -26,6 +26,7 @@
 
 #if SWEET_USE_SPHERE2D_GPU
 #include <shtns_cuda.h>
+#include <sweet/Memory/CudaBuffer.hpp>
 #endif
 
 #if SWEET_MPI
@@ -58,6 +59,16 @@ class Config
 {
 	friend class Operators;
 	friend class Sphere2DData;
+
+#if SWEET_USE_SPHERE2D_GPU
+	friend class DataSpectral;
+	// Like the SHTns plan, this scratch storage is for serial transforms on
+	// the current CUDA device. Mutating it does not change the configuration.
+	mutable CudaBuffer<double> grid_a;
+	mutable CudaBuffer<double> grid_b;
+	mutable CudaBuffer<cplx> spectral_a;
+	mutable CudaBuffer<cplx> spectral_b;
+#endif
 
 public:
 	Error::Base error;
@@ -234,14 +245,18 @@ public:
 private:
 	bool setup_data()
 	{
-		#if SWEET_USE_SPHERE2D_GPU
-    if (shtns->nlat % 4 != 0)
-        throw std::runtime_error("SHTns 3.6 GPU transforms require nlat to be a multiple of 4");
-    const int device = cushtns_init_gpu(shtns);
-
-    if (device < 0)
-        throw std::runtime_error("SHTns GPU initialization failed");
-		#endif
+#if SWEET_USE_SPHERE2D_GPU
+		if (shtns->nlat % 4 != 0)
+		{
+			clear();
+			throw std::runtime_error("SHTns 3.6 GPU transforms require nlat to be a multiple of 4");
+		}
+		if (cushtns_init_gpu(shtns) < 0)
+		{
+			clear();
+			throw std::runtime_error("SHTns GPU initialization failed");
+		}
+#endif
 
 		if (verbosity > 0)
 			shtns_print_cfg(shtns);
@@ -408,6 +423,20 @@ private:
 		for (int i = 0; i < grid_num_lat; i++)
 			lat_cogaussian[i] = shtns->st[i];	//! cos(phi) (SHTNS stores sin(phi))
 
+#if SWEET_USE_SPHERE2D_GPU
+		try
+		{
+			grid_a.resize(grid_number_elements);
+			grid_b.resize(grid_number_elements);
+			spectral_a.resize(spectral_array_data_number_of_elements);
+			spectral_b.resize(spectral_array_data_number_of_elements);
+		}
+		catch (...)
+		{
+			clear();
+			throw;
+		}
+#endif
 
 		return true;
 	}
@@ -483,6 +512,11 @@ private:
 
 	void setupSHTNSBoilerplateCode()
 	{
+#if SWEET_USE_SPHERE2D_GPU
+		// Replacing a plan requires releasing its scratch space first. Callers
+		// must discard fields referencing the old grid before reconfiguring.
+		clear();
+#endif
 		shtns_verbose(verbosity);
 
 #if SWEET_THREADING_SPACE
@@ -783,7 +817,19 @@ public:
 	{
 		if (shtns == nullptr)
 			return;
-// shtns_unset_grid below also releases SHTns GPU resources.
+
+#if SWEET_USE_SPHERE2D_GPU
+		if (grid_a.getData())
+		{
+			// Synchronization errors are checked by the transforms. Cleanup
+			// must also work during exception unwinding and destruction.
+			(void)cudaDeviceSynchronize();
+			grid_a = CudaBuffer<double>();
+			grid_b = CudaBuffer<double>();
+			spectral_a = CudaBuffer<cplx>();
+			spectral_b = CudaBuffer<cplx>();
+		}
+#endif
 
 		fftw_free(lat_cogaussian);
 		lat_cogaussian = nullptr;
@@ -794,6 +840,7 @@ public:
 		fftw_free(lat);
 		lat = nullptr;
 
+		// This also releases the GPU resources owned by SHTns.
 		shtns_unset_grid(shtns);
 		shtns_destroy(shtns);
 		shtns = nullptr;
